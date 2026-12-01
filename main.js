@@ -3,7 +3,7 @@
   var html = document.documentElement;
   var quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var punteroFino = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  var NUMERO = '573196150221';
+  var NUMERO = 'grajalessd'; // usuario de WhatsApp (no muestra el número)
   var MENSAJE_BASE = 'Hola Jerónimo, vi tu portafolio y quiero contarte una idea.';
   var COLORES = { noche: '#0F0F0E', crema: '#F3EEE4', lima: '#D4F75A', coral: '#FF7A59' };
 
