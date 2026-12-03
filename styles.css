@@ -100,23 +100,35 @@ ul, ol { padding: 0; list-style: none; }
 .enlace .icono { transition: transform .4s var(--suave); }
 .enlace:hover .icono { transform: translateX(4px); }
 
-/* =========== Pantalla de carga "La pluma": cae meciéndose y escribe GRAJA de un trazo =========== */
+/* =========== Pantalla de carga "Corvus": la constelación del cuervo forma el GRAJA de la portada =========== */
+/* .carga solo lleva el texto de abajo (transparente y sin bloquear el mouse: GRAJA ya mira hacia él).
+   El espacio está dentro de la portada, debajo de GRAJA (.heroe__espacio). */
 .carga { display: none; }
-.con-carga .carga { display: block; position: fixed; inset: 0; z-index: 200; background: radial-gradient(120% 80% at 50% 18%, #1A1A18 0%, var(--noche) 62%); transition: opacity .8s var(--suave) .2s, visibility 0s 1.1s; }
+.con-carga .carga { display: block; position: fixed; inset: 0; z-index: 200; pointer-events: none; transition: opacity .6s var(--suave), visibility 0s .7s; }
 .con-carga:not(.libre) { overflow: hidden; }
-.carga__pluma { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.carga__dibujo { position: absolute; overflow: visible;
-  /* La tinta aparece detrás de la punta de la pluma (--w de 0 a 1), con borde suave */
-  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--w, 0) * 106% - 6%), transparent calc(var(--w, 0) * 106%));
-  mask-image: linear-gradient(90deg, #000 calc(var(--w, 0) * 106% - 6%), transparent calc(var(--w, 0) * 106%)); }
-.carga__dibujo text { font-family: var(--f); font-weight: 900; font-variation-settings: "wdth" 125; letter-spacing: -.03em; fill: var(--crema); }
-.carga__hud { position: absolute; left: var(--margen); right: var(--margen); bottom: calc(var(--margen) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 1rem 2rem; transition: opacity .4s var(--suave); }
-.carga__frase { white-space: nowrap; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--arena); padding-bottom: .5rem; }
+.carga__hud { position: absolute; left: var(--margen); right: var(--margen); bottom: calc(var(--margen) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 1rem 2rem; }
+.carga__frase { white-space: nowrap; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--arena); padding-bottom: .5rem; transition: opacity .35s; }
+.carga__frase.cambia { opacity: 0; }
 .carga__barra { position: relative; height: 1px; margin-bottom: .8rem; background: rgba(243, 238, 228, .14); }
 .carga__barra::after { content: ""; position: absolute; inset: 0; background: var(--lima); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; }
 .carga__conteo { font-size: clamp(2.6rem, 7vw, 5.5rem); font-weight: 900; font-variation-settings: "wdth" 62; line-height: .8; font-variant-numeric: tabular-nums; }
-.carga.escribe .carga__hud { opacity: 0; }
-.libre .carga { opacity: 0; visibility: hidden; pointer-events: none; }
+.libre .carga { opacity: 0; visibility: hidden; }
+/* Mientras carga no se ve nada más de la portada que GRAJA */
+.con-carga:not(.libre) .encabezado, .con-carga:not(.libre) .bandada, .con-carga:not(.libre) .heroe__pista { opacity: 0; pointer-events: none; }
+.con-carga .encabezado, .con-carga .heroe__pista { transition: opacity .9s var(--suave) .3s; }
+.heroe__espacio { display: none; }
+.con-carga .heroe__espacio { display: block; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(90% 70% at 50% 35%, #111216 0%, #08080A 70%); transition: opacity 1.3s var(--suave) .1s, visibility 0s 1.5s; }
+.heroe__cielo { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Destello: nace detrás de GRAJA, así todo cambia menos GRAJA */
+.heroe__espacio::after { content: ""; position: absolute; left: 50%; top: var(--fy, 60%); width: 160vmax; height: 160vmax; margin: -80vmax 0 0 -80vmax; border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, .95), rgba(212, 247, 90, .7) 18%, rgba(212, 247, 90, 0) 60%); opacity: 0; transform: scale(.05); pointer-events: none; }
+.heroe__espacio.destello::after { animation: destello 1.1s var(--suave) forwards; }
+@keyframes destello { 0% { opacity: 0; transform: scale(.05); } 18% { opacity: 1; } 100% { opacity: 0; transform: scale(1); } }
+.libre .heroe__espacio { opacity: 0; visibility: hidden; }
+/* GRAJA se arma: primero los 7 contornos lima (de atrás hacia adelante), luego la cara crema */
+.js .heroe:not(.forma) .capa--eco { opacity: 0; }
+.capa--eco { transition: opacity .6s var(--suave) calc((8 - var(--k)) * .07s); }
+.heroe.forma .heroe__gigante { --prof: 1; }
+.con-carga .heroe.forma .capa--frente span { transition-delay: calc(.3s + var(--i) * .06s); }
 
 /* =========== Encabezado =========== */
 .encabezado {
@@ -158,9 +170,10 @@ ul, ol { padding: 0; list-style: none; }
 .heroe { position: relative; height: 270svh; }
 .heroe__fijo { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--noche); }
 .heroe__foto { position: absolute; inset: 0; }
+.heroe__foto picture { display: block; width: 100%; height: 100%; }
 .heroe__foto img {
   --b: 0; --enfoque: 1;
-  width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%;
+  width: 100%; height: 100%; object-fit: cover; object-position: 58% 45%;
   filter: grayscale(1) contrast(1.12) brightness(calc(.78 - .55 * var(--e, 0))) blur(calc(var(--b) * 1px));
   transform: scale(calc(1.14 - .1 * var(--enfoque) - .06 * var(--e, 0)));
   transition: filter 1.8s var(--suave), transform 2.4s var(--suave);
@@ -197,7 +210,7 @@ ul, ol { padding: 0; list-style: none; }
 .capa--frente span { --i: 0; display: inline-block; transform: translateY(calc(var(--e, 0) * -40% * (var(--i) - 2))); }
 .capa--frente span:nth-child(2) { --i: 1; } .capa--frente span:nth-child(3) { --i: 2; } .capa--frente span:nth-child(4) { --i: 3; } .capa--frente span:nth-child(5) { --i: 4; }
 .js .capa--frente span { opacity: 0; filter: blur(16px); translate: 0 30%; transition: opacity 1s var(--suave), filter 1.2s var(--suave), translate 1.2s var(--suave); transition-delay: calc(var(--i) * .08s); }
-.heroe.enfocada .capa--frente span { opacity: 1; filter: blur(0); translate: 0 0; }
+.heroe.enfocada .capa--frente span, .heroe.forma .capa--frente span { opacity: 1; filter: blur(0); translate: 0 0; }
 
 .heroe__pie {
   position: absolute; z-index: 5; left: var(--margen); right: var(--margen); bottom: calc(var(--margen) + env(safe-area-inset-bottom));
@@ -506,6 +519,7 @@ ul, ol { padding: 0; list-style: none; }
 
 /* =========== Celular =========== */
 @media (max-width: 900px) {
+  .heroe__foto img { object-position: 44% 40%; }
   .menu { display: none; }
   .menu-boton { display: block; }
   .acciones .boton { display: none; }
@@ -528,6 +542,7 @@ ul, ol { padding: 0; list-style: none; }
   .obra__nombre { font-size: 1.1rem; }
   .carga__hud { grid-template-columns: minmax(0, 1fr) auto; }
   .carga__barra { grid-column: 1 / -1; grid-row: 2; margin: 0; }
+  .carga__frase { white-space: normal; line-height: 1.4; max-width: 62vw; }
   .escenario { order: -1; padding: 0 12% 14% 0; }
   .celular { width: 30%; border-width: 4px; border-radius: 16px; }
   .servicios__fila, .preguntas, .contacto__fila { grid-template-columns: minmax(0, 1fr); }

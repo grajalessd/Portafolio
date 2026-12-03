@@ -25,49 +25,51 @@
   $$('.js-wa').forEach(function (a) { a.href = enlaceWa(a.getAttribute('data-mensaje')); });
   var anio = $('#anio'); if (anio) anio.textContent = new Date().getFullYear();
 
-  /* ---------- 2. Pantalla de carga: cuenta de 0 a 100 mientras se dibuja el mismo GRAJA de la portada,
-       en su mismo lugar; se rellena, destella y la pantalla se va dejando la foto detrás ---------- */
+  /* ---------- 2. Pantalla de carga "Corvus" (la constelación del cuervo): un cometa enciende sus estrellas,
+       las estrellas se vuelven polvo que viaja al contorno del GRAJA de la portada y ese MISMO GRAJA se arma
+       (primero los contornos lima, luego la cara crema). El destello nace detrás de GRAJA: todo cambia menos él.
+       El cielo vive dentro de la portada (.heroe__espacio), debajo de GRAJA. ---------- */
   var heroe = $('.heroe');
   function liberar() {
     html.classList.add('libre');
     if ('scrollRestoration' in history) history.scrollRestoration = 'auto';
-    heroe.classList.add('enfocada');
+    heroe.classList.add('forma', 'enfocada');
     setTimeout(function () { heroe.classList.add('asentada'); }, 2800);
   }
   if (html.classList.contains('con-carga')) {
-    var carga = $('.carga'), conteo = $('.carga__conteo'), frase = $('.carga__frase'), barra = $('.carga__barra');
-    var dibujo = $('.carga__dibujo'), letras = $('text', dibujo), lienzoPluma = $('.carga__pluma');
-    var FRASES = ['Cargando ideas', 'Afinando detalles', 'Escribiendo tu marca', 'Todo listo'];
+    var conteo = $('.carga__conteo'), frase = $('.carga__frase'), barra = $('.carga__barra'), espacio = $('.heroe__espacio');
+    var FRASES = ['Mirando al cielo', 'Corvus, la constelación del cuervo', 'Dando forma a tu idea', 'Todo listo'];
+    var fraseActual = 0;
+    var ponerFrase = function (i) {
+      if (i === fraseActual) return; fraseActual = i;
+      frase.classList.add('cambia');
+      setTimeout(function () { frase.textContent = FRASES[i]; frase.classList.remove('cambia'); }, 350);
+    };
     var arrancado = false;
     var arrancar = function () {
       if (arrancado) return; arrancado = true;
-      // Mismo tamaño y lugar que el GRAJA de la portada
-      var frente = $('.capa--frente'), r = frente.getBoundingClientRect(), tam = parseFloat(getComputedStyle($('.heroe__gigante')).fontSize);
-      dibujo.style.left = r.left + 'px'; dibujo.style.top = r.top + 'px';
-      dibujo.style.width = r.width + 'px'; dibujo.style.height = r.height + 'px';
-      dibujo.setAttribute('viewBox', '0 0 ' + r.width + ' ' + r.height);
-      letras.setAttribute('font-size', tam);
-      // Dónde están de verdad las letras (para que la punta de la pluma escriba sobre ellas)
-      var caja = null; try { caja = letras.getBBox(); } catch (e) {}
-      var x0 = r.left + (caja && caja.width ? caja.x : 0), x1 = x0 + (caja && caja.width ? caja.width : r.width);
-      var yMedio = r.top + r.height / 2, alto = tam * .72;
-      var pluma = crearPluma(lienzoPluma);
-      // Tiempos (s): cae 1,8 · escribe 0,9 · se va 0,5
-      var CAE = 1.8, ESCRIBE = .9, VA = .5, total = CAE + ESCRIBE + VA;
-      var inicio = performance.now(), avisado = false;
+      var cielo = null;
+      try { cielo = crearCielo($('.heroe__cielo')); } catch (e) { cielo = null; }
+      var LLEGA = 2.9, FORMA = 2.35, DESTELLO = 3.05;   // segundos
+      if (!cielo) { FORMA = .3; DESTELLO = 1.4; LLEGA = 1.3; }
+      var inicio = performance.now(), formado = false, destellado = false;
       (function paso(ahora) {
-        var t = (ahora - inicio) / 1000;
-        var p = curva(limitar(t / (CAE + ESCRIBE), 0, 1));
+        var t = Math.max(0, (ahora - inicio) / 1000) * 1.45;   // 1.45 = más rápida (unos 2 s en vez de 3)
+        var p = curva(limitar(t / LLEGA, 0, 1));
         conteo.textContent = String(Math.round(p * 100)).padStart(3, '0');
         barra.style.setProperty('--p', p.toFixed(3));
-        frase.textContent = FRASES[Math.min(3, Math.floor(p * 3.999))];
-        var w = curva(tramo(t, CAE, CAE + ESCRIBE));
-        dibujo.style.setProperty('--w', w.toFixed(4));
-        if (pluma) pluma.dibujar(t, { cae: CAE, escribe: ESCRIBE, va: VA, x0: x0, x1: x1, y: yMedio, alto: alto, w: w });
-        if (t > CAE + ESCRIBE && !avisado) { avisado = true; carga.classList.add('escribe'); }
-        if (t < total) return requestAnimationFrame(paso);
-        if (pluma) pluma.soltar();
-        liberar();
+        ponerFrase(t < .9 ? 0 : t < 1.9 ? 1 : t < 2.8 ? 2 : 3);
+        if (cielo) cielo.dibujar(t);
+        if (t > FORMA && !formado) { formado = true; heroe.classList.add('forma'); }
+        if (t > DESTELLO && !destellado) {
+          destellado = true;
+          var r = $('.capa--frente').getBoundingClientRect();
+          espacio.style.setProperty('--fy', (r.top + r.height / 2) + 'px');
+          espacio.classList.add('destello');
+          liberar();
+        }
+        if (t < DESTELLO + 1.2) return requestAnimationFrame(paso);
+        if (cielo) cielo.soltar();
       })(inicio);
     };
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { requestAnimationFrame(arrancar); });
@@ -76,95 +78,152 @@
     requestAnimationFrame(liberar);
   }
 
-  // La pluma: se dibuja una vez (raquis + cientos de barbas, plumón en la base, borde lima donde le da la luz)
-  // y luego solo se mueve: cae meciéndose como una hoja, escribe con la punta y se va.
-  function crearPluma(lienzo) {
+  // Puntos del contorno del GRAJA real de la portada: se dibuja cada letra en su lugar exacto y se toman sus bordes
+  function puntosDeGraja(n) {
+    var letrasG = $$('.capa--frente span'); if (!letrasG.length) return [];
+    var cs = getComputedStyle($('.heroe__gigante')), tam = parseFloat(cs.fontSize);
+    var E = .5, W = innerWidth, H = innerHeight;
+    var c = document.createElement('canvas'); c.width = Math.ceil(W * E); c.height = Math.ceil(H * E);
+    var x = c.getContext('2d', { willReadFrequently: true });
+    x.scale(E, E);
+    x.font = '900 ' + tam + 'px ' + cs.fontFamily;
+    try { x.fontStretch = 'expanded'; } catch (e) {}
+    var m = x.measureText('GRAJA'), asc = m.fontBoundingBoxAscent || tam * .9, desc = m.fontBoundingBoxDescent || tam * .22;
+    x.fillStyle = '#fff';
+    letrasG.forEach(function (s) {
+      var r = s.getBoundingClientRect(), arriba = r.top - r.height * .3;   // las letras aún están corridas 30 % hacia abajo
+      x.fillText(s.textContent, r.left, arriba + (r.height - (asc + desc)) / 2 + asc);
+    });
+    var d = x.getImageData(0, 0, c.width, c.height).data, cw = c.width, bordes = [];
+    for (var yy = 1; yy < c.height - 1; yy++) for (var xx = 1; xx < cw - 1; xx++) {
+      var i = (yy * cw + xx) * 4 + 3; if (d[i] < 128) continue;
+      if (d[i - 4] < 128 || d[i + 4] < 128 || d[i - cw * 4] < 128 || d[i + cw * 4] < 128) bordes.push(xx / E, yy / E);
+    }
+    var total = bordes.length / 2, fuera = [];
+    for (var k = 0; k < n && total; k++) { var j = Math.min(total - 1, Math.floor((k + Math.random()) * total / n)); fuera.push({ x: bordes[j * 2], y: bordes[j * 2 + 1] }); }
+    return fuera;
+  }
+
+  // El cielo: estrellas de fondo que se mueven un poco con el mouse, el cometa y la constelación Corvus
+  function crearCielo(lienzo) {
     var ctx = lienzo && lienzo.getContext && lienzo.getContext('2d');
     if (!ctx) return null;
-    var dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
+    var cel = movil.matches, dpr = Math.min(devicePixelRatio || 1, cel ? 1.5 : 2);
+    var W = lienzo.clientWidth || innerWidth, H = lienzo.clientHeight || innerHeight;
     lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
-    var L = Math.min(H * .42, W * .6, 380);
-    var sw = Math.ceil(L * .44), sh = Math.ceil(L * 1.04);
-    var sp = document.createElement('canvas'); sp.width = Math.round(sw * dpr); sp.height = Math.round(sh * dpr);
-    var g = sp.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round';
-    var cx = sw * .5, base = sh - 2, punta = sh * .03, V0 = .13;
-    var semilla = 11; function azar() { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; }
-    function raq(s) { return [cx + Math.sin(s * Math.PI) * sw * .05 - s * sw * .03, base - s * (base - punta)]; }
-    function ancho(s, lado) {
-      var u = tramo(s, V0 * .7, 1);
-      return sw * .46 * Math.pow(Math.sin(Math.PI * Math.pow(u, .72)), .75) * (lado > 0 ? 1 : .8);
+    var semilla = 5; function azar() { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; }
+    var mx = 0, my = 0, ox = 0, oy = 0;
+    function alMover(ev) { mx = ev.clientX / W - .5; my = ev.clientY / H - .5; }
+    addEventListener('pointermove', alMover);
+    var fondo = [];
+    for (var i = 0; i < (cel ? 150 : 280); i++) fondo.push({ x: azar() * W, y: azar() * H, z: .15 + azar() * .85, r: .5 + azar() * 1.2, f: azar() * 6.3 });
+    // Corvus con sus posiciones reales (ascensión recta y declinación, en grados desde el centro):
+    // δ Algorab, γ Gienah, ε Minkar, α Alchiba, β Kraz
+    var CORVUS = [[-2.13, -4.08], [1.17, -3.06], [2.54, 2.02], [3.0, 4.13], [-3.19, 2.8]];
+    var esc = Math.min(W, H) * (cel ? .075 : .052), cx = W * .5, cy = H * (cel ? .28 : .3);
+    var estrellas = CORVUS.map(function (c) { return { x: cx + c[0] * esc, y: cy + c[1] * esc, luz: 0 }; });
+    var ruta = [{ x: -W * .08, y: H * .04 }, estrellas[0], estrellas[1], estrellas[2], estrellas[3], { x: W * 1.08, y: H * .62 }];
+    function camino(t) {
+      var n = ruta.length - 1, s = Math.min(t * n, n - 1e-4), k = Math.floor(s), u = s - k;
+      var a = ruta[Math.max(0, k - 1)], b = ruta[k], c = ruta[k + 1], d = ruta[Math.min(n, k + 2)];
+      function cr(p0, p1, p2, p3) { return .5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u); }
+      return { x: cr(a.x, b.x, c.x, d.x), y: cr(a.y, b.y, c.y, d.y) };
     }
-    // Aberturas naturales entre barbas (lo que hace que se vea pluma y no hoja)
-    var cortes = [[-1, .42], [1, .5], [-1, .66], [1, .78], [1, .3]];
-    function enCorte(s, lado) { for (var c = 0; c < cortes.length; c++) if (cortes[c][0] === lado && Math.abs(s - cortes[c][1]) < .018) return true; return false; }
-    var N = Math.round(L * .9);
-    [-1, 1].forEach(function (lado) {
-      for (var i = 0; i <= N; i++) {
-        var s = V0 * .7 + (i / N) * (1 - V0 * .7) * .99, a = raq(s);
-        var plumon = s < V0 + .1, wd = ancho(s, lado) * (.9 + azar() * .14);
-        if (plumon) wd = Math.max(wd, sw * .2) * (1.1 + azar() * .4);
-        var sube = wd * (plumon ? -.05 + azar() * .3 : .5 + .3 * (1 - s));
-        if (enCorte(s, lado)) { sube *= .55; wd *= .9; }
-        var ex = a[0] + lado * wd, ey = a[1] - sube;
-        var qx = a[0] + lado * wd * .45, qy = a[1] - sube * .1 + (plumon ? (azar() - .5) * 8 : 0);
-        g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(qx, qy, ex, ey);
-        g.lineWidth = plumon ? .6 : .9;
-        g.strokeStyle = plumon ? 'rgba(92, 90, 82, .45)' : 'rgba(' + (36 + azar() * 16 | 0) + ',' + (35 + azar() * 15 | 0) + ',' + (31 + azar() * 13 | 0) + ', .95)';
-        g.stroke();
-        // Borde de luz: lima del lado derecho, un brillo crema muy tenue del izquierdo
-        if (!plumon) {
-          var k = .9, bx = (1 - k) * (1 - k) * a[0] + 2 * (1 - k) * k * qx + k * k * ex, by = (1 - k) * (1 - k) * a[1] + 2 * (1 - k) * k * qy + k * k * ey;
-          g.beginPath(); g.moveTo(bx, by); g.lineTo(ex, ey);
-          g.lineWidth = .9;
-          g.strokeStyle = lado > 0 ? 'rgba(212, 247, 90, ' + (.18 + s * .5).toFixed(2) + ')' : 'rgba(243, 238, 228, .14)';
-          g.stroke();
-        }
-      }
-    });
-    // Raquis: claro en la base (cálamo) y se pierde hacia la punta
-    for (var j = 0; j < 60; j++) {
-      var s0 = j / 60, s1 = (j + 1) / 60, p0 = raq(s0), p1 = raq(s1);
-      g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]);
-      g.lineWidth = 2.6 - s0 * 2; g.strokeStyle = 'rgba(205, 200, 185, ' + (.85 - s0 * .6).toFixed(2) + ')'; g.stroke();
+    var LINEAS = [[0, 1], [1, 2], [2, 3], [0, 4], [4, 2]];
+    var C0 = .25, C1 = 1.7, D0 = 1.85, F0 = 2.65;   // cometa · se sueltan las estrellas · se apaga el contorno
+    var estela = [], polvo = [], viajeros = null, puntos = puntosDeGraja(cel ? 420 : 780), antes = 0;
+    function progresoLinea(j, k, t) {
+      if (j < 3) return tramo(k, (j + 1) / 5, (j + 2) / 5);
+      return sale(tramo(t, C1 - .25, C1 + .3));
     }
-
-    var ANG = .62, gotas = [];
-    function mezcla(a, b, t) { return a + (b - a) * t; }
     return {
-      dibujar: function (t, o) {
-        var x, y, ang, sx = 1, alfa = 1, inicioX = o.x0 - L * .03;
-        if (t < o.cae) {
-          var u = t / o.cae, fase = u * Math.PI * 2 * 1.6, amp = W * .17 * (1 - u);
-          x = mezcla(W * .58, inicioX, curva(u)) + Math.sin(fase) * amp;
-          y = mezcla(-L * .2, o.y, 1 - Math.pow(1 - u, 1.7));
-          ang = Math.cos(fase) * .55 * (1 - u) + ANG * curva(u);
-          sx = 1 - .4 * Math.abs(Math.sin(fase)) * (1 - u);   // gira sobre sí misma
-        } else if (t < o.cae + o.escribe) {
-          var v = (t - o.cae) / o.escribe;
-          x = mezcla(inicioX, o.x1 + L * .02, o.w);
-          y = o.y + Math.sin(v * Math.PI * 8) * o.alto * .3 * (1 - v * .4);
-          ang = ANG + Math.sin(v * Math.PI * 8 + 1.2) * .08;
-          for (var n = 0; n < 2; n++) gotas.push({ x: x, y: y, vx: (azar() - .6) * 40, vy: 10 + azar() * 50, r: .6 + azar() * 1.3, vida: 1 });
-        } else {
-          var e = Math.min(1, (t - o.cae - o.escribe) / o.va), e2 = e * e;
-          x = o.x1 + L * .02 + e2 * W * .3; y = o.y - e2 * H * .75; ang = ANG + e2 * .9; alfa = 1 - e;
-        }
+      dibujar: function (t) {
+        var dt = Math.min(.05, Math.max(0, t - antes)); antes = t;
+        ox += (mx - ox) * .05; oy += (my - oy) * .05;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, W, H);
-        // Gotitas de tinta lima que suelta la punta al escribir
-        ctx.fillStyle = '#D4F75A';
-        gotas = gotas.filter(function (d) {
-          d.vida -= 1 / 50; d.x += d.vx / 60; d.y += d.vy / 60; d.vy += 2;
+        var aparece = tramo(t, 0, .7), sueltan = tramo(t, D0, D0 + .45);
+        // Fondo de estrellas (titilan y se mueven según su profundidad)
+        ctx.fillStyle = '#F3EEE4';
+        fondo.forEach(function (s) {
+          ctx.globalAlpha = aparece * s.z * (.35 + .45 * (.5 + .5 * Math.sin(t * 1.8 + s.f)));
+          ctx.fillRect(s.x - ox * s.z * 28, s.y - oy * s.z * 18, s.r, s.r);
+        });
+        var px = -ox * 14, py = -oy * 9;   // la constelación va un poco más cerca
+        var u = tramo(t, C0, C1), k = (1 - Math.cos(Math.PI * u)) / 2;
+        estrellas.forEach(function (e, j) {
+          var llega = j < 4 ? k >= (j + 1) / 5 - .01 : t > C1 + .1;
+          e.luz += ((llega ? 1 : 0) - e.luz) * .12;
+        });
+        // Líneas de Corvus (el cometa traza tres; las dos hacia β Kraz se cierran solas)
+        if (sueltan < 1) {
+          ctx.globalAlpha = .6 * (1 - sueltan); ctx.strokeStyle = '#D4F75A'; ctx.lineWidth = 1;
+          ctx.beginPath();
+          LINEAS.forEach(function (l, j) {
+            var a = estrellas[l[0]], b = estrellas[l[1]], q = progresoLinea(j, k, t);
+            if (j >= 3) { a = estrellas[l[1] === 4 ? l[0] : l[1]]; b = estrellas[4]; }
+            if (q <= 0) return;
+            ctx.moveTo(a.x + px, a.y + py); ctx.lineTo(a.x + px + (b.x - a.x) * q, a.y + py + (b.y - a.y) * q);
+          });
+          ctx.stroke();
+          // Estrellas: punto crema con un destello en cruz lima
+          estrellas.forEach(function (e) {
+            if (e.luz < .02) return;
+            var a = e.luz * (1 - sueltan), x = e.x + px, y = e.y + py, l = 4 + 9 * e.luz;
+            ctx.globalAlpha = a * .7; ctx.strokeStyle = '#D4F75A'; ctx.lineWidth = .8;
+            ctx.beginPath(); ctx.moveTo(x - l, y); ctx.lineTo(x + l, y); ctx.moveTo(x, y - l); ctx.lineTo(x, y + l); ctx.stroke();
+            ctx.globalAlpha = a; ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath(); ctx.arc(x, y, 1.4 + e.luz * 1.6, 0, 6.2832); ctx.fill();
+          });
+        }
+        // El cometa: cabeza blanca, estela lima y un remolino de polvo
+        if (u > 0 && u < 1) {
+          var h = camino(k); h.x += px; h.y += py;
+          estela.unshift(h); if (estela.length > 26) estela.pop();
+          for (var n = 0; n < 3; n++) polvo.push({ cx: h.x, cy: h.y, a: azar() * 6.3, r: 0, w: (azar() - .5) * 7, v: 8 + azar() * 26, vida: 1, lima: azar() < .5 });
+        } else if (estela.length) estela.pop();
+        for (var s = 1; s < estela.length; s++) {
+          ctx.globalAlpha = (1 - s / estela.length) * .9; ctx.strokeStyle = '#D4F75A'; ctx.lineWidth = 2.6 * (1 - s / estela.length) + .3;
+          ctx.beginPath(); ctx.moveTo(estela[s - 1].x, estela[s - 1].y); ctx.lineTo(estela[s].x, estela[s].y); ctx.stroke();
+        }
+        polvo = polvo.filter(function (d) {
+          d.vida -= dt * .9; d.a += d.w * dt; d.r += d.v * dt;
           if (d.vida <= 0) return false;
-          ctx.globalAlpha = d.vida * .8; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.2832); ctx.fill();
+          ctx.globalAlpha = d.vida * .8; ctx.fillStyle = d.lima ? '#D4F75A' : '#F3EEE4';
+          ctx.fillRect(d.cx + Math.cos(d.a) * d.r, d.cy + Math.sin(d.a) * d.r, 1.3, 1.3);
           return true;
         });
-        ctx.globalAlpha = alfa;
-        ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sx, 1);
-        ctx.drawImage(sp, -cx, -base, sw, sh);
+        if (estela.length && u > 0 && u < 1) {
+          var c0 = estela[0];
+          var halo = ctx.createRadialGradient(c0.x, c0.y, 0, c0.x, c0.y, 16);
+          halo.addColorStop(0, 'rgba(255, 255, 255, .9)'); halo.addColorStop(.25, 'rgba(212, 247, 90, .45)'); halo.addColorStop(1, 'rgba(212, 247, 90, 0)');
+          ctx.globalAlpha = 1; ctx.fillStyle = halo; ctx.fillRect(c0.x - 16, c0.y - 16, 32, 32);
+        }
+        // Las estrellas se sueltan: cada partícula sale de un punto de Corvus y viaja al contorno de GRAJA
+        if (t >= D0 && puntos.length) {
+          if (!viajeros) {
+            viajeros = puntos.map(function (pt) {
+              var l = LINEAS[Math.floor(azar() * LINEAS.length)], a = estrellas[l[0]], b = estrellas[l[1]], q = azar();
+              var sx = a.x + (b.x - a.x) * q + px, sy = a.y + (b.y - a.y) * q + py;
+              var mxp = (sx + pt.x) / 2, myp = (sy + pt.y) / 2, dx = pt.x - sx, dy = pt.y - sy, dl = Math.hypot(dx, dy) || 1, curvaL = (azar() - .5) * dl * .7;
+              return { sx: sx, sy: sy, tx: pt.x, ty: pt.y, qx: mxp - dy / dl * curvaL, qy: myp + dx / dl * curvaL, ret: (pt.x / W) * .26 + azar() * .1, dur: .55 + azar() * .25 };
+            });
+          }
+          var apaga = 1 - tramo(t, F0, F0 + .6), vuelan = [], llegaron = [];
+          viajeros.forEach(function (v) {
+            var q = tramo(t, D0 + v.ret, D0 + v.ret + v.dur); if (q <= 0) return;
+            var e = sale(q), a1 = 1 - e;
+            var x = a1 * a1 * v.sx + 2 * a1 * e * v.qx + e * e * v.tx, y = a1 * a1 * v.sy + 2 * a1 * e * v.qy + e * e * v.ty;
+            (q < 1 ? vuelan : llegaron).push(x, y);
+          });
+          ctx.globalAlpha = .9 * apaga; ctx.fillStyle = '#D4F75A';
+          for (var f = 0; f < vuelan.length; f += 2) ctx.fillRect(vuelan[f] - .8, vuelan[f + 1] - .8, 1.6, 1.6);
+          ctx.globalAlpha = apaga; ctx.fillStyle = '#F3EEE4';
+          for (f = 0; f < llegaron.length; f += 2) ctx.fillRect(llegaron[f] - .9, llegaron[f + 1] - .9, 1.8, 1.8);
+        }
         ctx.globalAlpha = 1;
       },
-      soltar: function () { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lienzo.width, lienzo.height); lienzo.width = lienzo.height = 0; }
+      soltar: function () { removeEventListener('pointermove', alMover); lienzo.width = lienzo.height = 0; }
     };
   }
 

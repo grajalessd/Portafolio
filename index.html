@@ -27,7 +27,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Playfair+Display&display=swap" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap&text=tu%20proyecto%20empieza%20aqu%C3%AD" rel="stylesheet">
-  <link rel="preload" as="image" href="img/portada-1600.jpg" imagesrcset="img/portada-1000.jpg 1000w, img/portada-1600.jpg 1600w, img/portada-2400.jpg 2400w" imagesizes="100vw">
+  <link rel="preload" as="image" href="img/portada-movil.webp" media="(max-width: 900px)">
+  <link rel="preload" as="image" imagesrcset="img/portada-1200.webp 1200w, img/portada-1800.webp 1800w, img/portada-2268.webp 2268w" imagesizes="100vw" media="(min-width: 901px)">
 
   <link rel="stylesheet" href="styles.css">
   <script>
@@ -58,14 +59,13 @@
     <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   </svg>
 
-  <!-- ===== Pantalla de carga "La pluma": una pluma negra con borde lima cae meciéndose mientras cuenta;
-       al llegar, escribe GRAJA de un trazo en el mismo lugar del GRAJA de la portada, se va y deja ver la portada.
-       La pluma se dibuja en canvas (main.js, sección 2). ===== -->
+  <!-- ===== Pantalla de carga "Corvus": la constelación del cuervo. Un cometa enciende las estrellas de Corvus,
+       las estrellas se vuelven polvo que viaja al contorno del GRAJA de la portada y este se forma ahí mismo
+       (es el mismo GRAJA: no hay copia). El espacio vive dentro de la portada, debajo de GRAJA (.heroe__espacio);
+       aquí solo queda el texto de abajo. main.js, sección 2. ===== -->
   <div class="carga" aria-hidden="true">
-    <svg class="carga__dibujo"><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central">GRAJA</text></svg>
-    <canvas class="carga__pluma"></canvas>
     <div class="carga__hud">
-      <p class="carga__frase">Cargando ideas</p>
+      <p class="carga__frase">Mirando al cielo</p>
       <div class="carga__barra"></div>
       <p class="carga__conteo">000</p>
     </div>
@@ -119,8 +119,9 @@
     <section class="heroe" id="inicio">
       <div class="heroe__fijo">
         <div class="heroe__foto">
-          <img src="img/portada-1600.jpg" srcset="img/portada-1000.jpg 1000w, img/portada-1600.jpg 1600w, img/portada-2400.jpg 2400w" sizes="(min-width: 900px) 60vw, 100vw" width="1000" height="1250" alt="Jerónimo Grajales de noche, con la ciudad iluminada detrás" fetchpriority="high">
+          <picture><source media="(max-width: 900px)" srcset="img/portada-movil.webp" width="957" height="1276"><img src="img/portada-1800.webp" srcset="img/portada-1200.webp 1200w, img/portada-1800.webp 1800w, img/portada-2268.webp 2268w" sizes="100vw" width="2268" height="1276" alt="Jerónimo Grajales trabajando en su portátil en una sala con ventanales" fetchpriority="high" decoding="async"></picture>
         </div>
+        <div class="heroe__espacio" aria-hidden="true"><canvas class="heroe__cielo"></canvas></div>
         <canvas class="bandada" aria-hidden="true"></canvas>
 
         <h1 class="heroe__titulo">
