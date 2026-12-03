@@ -35,9 +35,9 @@
     setTimeout(function () { heroe.classList.add('asentada'); }, 2800);
   }
   if (html.classList.contains('con-carga')) {
-    var carga = $('.carga'), conteo = $('.carga__conteo'), frase = $('.carga__frase'), segmentos = $$('.carga__barra i');
-    var dibujo = $('.carga__dibujo'), letras = $('text', dibujo);
-    var FRASES = ['Cargando ideas', 'Trazando tu marca', 'Encendiendo pantallas', 'Todo listo'];
+    var carga = $('.carga'), conteo = $('.carga__conteo'), frase = $('.carga__frase'), barra = $('.carga__barra');
+    var dibujo = $('.carga__dibujo'), letras = $('text', dibujo), lienzoPluma = $('.carga__pluma');
+    var FRASES = ['Cargando ideas', 'Afinando detalles', 'Escribiendo tu marca', 'Todo listo'];
     var arrancado = false;
     var arrancar = function () {
       if (arrancado) return; arrancado = true;
@@ -47,26 +47,125 @@
       dibujo.style.width = r.width + 'px'; dibujo.style.height = r.height + 'px';
       dibujo.setAttribute('viewBox', '0 0 ' + r.width + ' ' + r.height);
       letras.setAttribute('font-size', tam);
-      var largo = tam * 5;
-      letras.style.strokeDasharray = largo + ' ' + largo;
-      var inicio = performance.now(), dur = 2700;
+      // Dónde están de verdad las letras (para que la punta de la pluma escriba sobre ellas)
+      var caja = null; try { caja = letras.getBBox(); } catch (e) {}
+      var x0 = r.left + (caja && caja.width ? caja.x : 0), x1 = x0 + (caja && caja.width ? caja.width : r.width);
+      var yMedio = r.top + r.height / 2, alto = tam * .72;
+      var pluma = crearPluma(lienzoPluma);
+      // Tiempos (s): cae 1,8 · escribe 0,9 · se va 0,5
+      var CAE = 1.8, ESCRIBE = .9, VA = .5, total = CAE + ESCRIBE + VA;
+      var inicio = performance.now(), avisado = false;
       (function paso(ahora) {
-        var x = limitar((ahora - inicio) / dur, 0, 1), p = curva(x);
+        var t = (ahora - inicio) / 1000;
+        var p = curva(limitar(t / (CAE + ESCRIBE), 0, 1));
         conteo.textContent = String(Math.round(p * 100)).padStart(3, '0');
-        var on = Math.round(p * segmentos.length);
-        segmentos.forEach(function (s, i) { s.classList.toggle('on', i < on); });
+        barra.style.setProperty('--p', p.toFixed(3));
         frase.textContent = FRASES[Math.min(3, Math.floor(p * 3.999))];
-        letras.style.strokeDashoffset = (largo * (1 - tramo(p, 0, .8))).toFixed(1);
-        dibujo.style.setProperty('--relleno', tramo(p, .72, 1).toFixed(3));
-        if (x < 1) return requestAnimationFrame(paso);
-        carga.classList.add('total');
-        setTimeout(liberar, 380);
+        var w = curva(tramo(t, CAE, CAE + ESCRIBE));
+        dibujo.style.setProperty('--w', w.toFixed(4));
+        if (pluma) pluma.dibujar(t, { cae: CAE, escribe: ESCRIBE, va: VA, x0: x0, x1: x1, y: yMedio, alto: alto, w: w });
+        if (t > CAE + ESCRIBE && !avisado) { avisado = true; carga.classList.add('escribe'); }
+        if (t < total) return requestAnimationFrame(paso);
+        if (pluma) pluma.soltar();
+        liberar();
       })(inicio);
     };
     (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(function () { requestAnimationFrame(arrancar); });
     setTimeout(arrancar, 1600);
   } else {
     requestAnimationFrame(liberar);
+  }
+
+  // La pluma: se dibuja una vez (raquis + cientos de barbas, plumón en la base, borde lima donde le da la luz)
+  // y luego solo se mueve: cae meciéndose como una hoja, escribe con la punta y se va.
+  function crearPluma(lienzo) {
+    var ctx = lienzo && lienzo.getContext && lienzo.getContext('2d');
+    if (!ctx) return null;
+    var dpr = Math.min(devicePixelRatio || 1, 2), W = innerWidth, H = innerHeight;
+    lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
+    var L = Math.min(H * .42, W * .6, 380);
+    var sw = Math.ceil(L * .44), sh = Math.ceil(L * 1.04);
+    var sp = document.createElement('canvas'); sp.width = Math.round(sw * dpr); sp.height = Math.round(sh * dpr);
+    var g = sp.getContext('2d'); g.scale(dpr, dpr); g.lineCap = 'round';
+    var cx = sw * .5, base = sh - 2, punta = sh * .03, V0 = .13;
+    var semilla = 11; function azar() { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; }
+    function raq(s) { return [cx + Math.sin(s * Math.PI) * sw * .05 - s * sw * .03, base - s * (base - punta)]; }
+    function ancho(s, lado) {
+      var u = tramo(s, V0 * .7, 1);
+      return sw * .46 * Math.pow(Math.sin(Math.PI * Math.pow(u, .72)), .75) * (lado > 0 ? 1 : .8);
+    }
+    // Aberturas naturales entre barbas (lo que hace que se vea pluma y no hoja)
+    var cortes = [[-1, .42], [1, .5], [-1, .66], [1, .78], [1, .3]];
+    function enCorte(s, lado) { for (var c = 0; c < cortes.length; c++) if (cortes[c][0] === lado && Math.abs(s - cortes[c][1]) < .018) return true; return false; }
+    var N = Math.round(L * .9);
+    [-1, 1].forEach(function (lado) {
+      for (var i = 0; i <= N; i++) {
+        var s = V0 * .7 + (i / N) * (1 - V0 * .7) * .99, a = raq(s);
+        var plumon = s < V0 + .1, wd = ancho(s, lado) * (.9 + azar() * .14);
+        if (plumon) wd = Math.max(wd, sw * .2) * (1.1 + azar() * .4);
+        var sube = wd * (plumon ? -.05 + azar() * .3 : .5 + .3 * (1 - s));
+        if (enCorte(s, lado)) { sube *= .55; wd *= .9; }
+        var ex = a[0] + lado * wd, ey = a[1] - sube;
+        var qx = a[0] + lado * wd * .45, qy = a[1] - sube * .1 + (plumon ? (azar() - .5) * 8 : 0);
+        g.beginPath(); g.moveTo(a[0], a[1]); g.quadraticCurveTo(qx, qy, ex, ey);
+        g.lineWidth = plumon ? .6 : .9;
+        g.strokeStyle = plumon ? 'rgba(92, 90, 82, .45)' : 'rgba(' + (36 + azar() * 16 | 0) + ',' + (35 + azar() * 15 | 0) + ',' + (31 + azar() * 13 | 0) + ', .95)';
+        g.stroke();
+        // Borde de luz: lima del lado derecho, un brillo crema muy tenue del izquierdo
+        if (!plumon) {
+          var k = .9, bx = (1 - k) * (1 - k) * a[0] + 2 * (1 - k) * k * qx + k * k * ex, by = (1 - k) * (1 - k) * a[1] + 2 * (1 - k) * k * qy + k * k * ey;
+          g.beginPath(); g.moveTo(bx, by); g.lineTo(ex, ey);
+          g.lineWidth = .9;
+          g.strokeStyle = lado > 0 ? 'rgba(212, 247, 90, ' + (.18 + s * .5).toFixed(2) + ')' : 'rgba(243, 238, 228, .14)';
+          g.stroke();
+        }
+      }
+    });
+    // Raquis: claro en la base (cálamo) y se pierde hacia la punta
+    for (var j = 0; j < 60; j++) {
+      var s0 = j / 60, s1 = (j + 1) / 60, p0 = raq(s0), p1 = raq(s1);
+      g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]);
+      g.lineWidth = 2.6 - s0 * 2; g.strokeStyle = 'rgba(205, 200, 185, ' + (.85 - s0 * .6).toFixed(2) + ')'; g.stroke();
+    }
+
+    var ANG = .62, gotas = [];
+    function mezcla(a, b, t) { return a + (b - a) * t; }
+    return {
+      dibujar: function (t, o) {
+        var x, y, ang, sx = 1, alfa = 1, inicioX = o.x0 - L * .03;
+        if (t < o.cae) {
+          var u = t / o.cae, fase = u * Math.PI * 2 * 1.6, amp = W * .17 * (1 - u);
+          x = mezcla(W * .58, inicioX, curva(u)) + Math.sin(fase) * amp;
+          y = mezcla(-L * .2, o.y, 1 - Math.pow(1 - u, 1.7));
+          ang = Math.cos(fase) * .55 * (1 - u) + ANG * curva(u);
+          sx = 1 - .4 * Math.abs(Math.sin(fase)) * (1 - u);   // gira sobre sí misma
+        } else if (t < o.cae + o.escribe) {
+          var v = (t - o.cae) / o.escribe;
+          x = mezcla(inicioX, o.x1 + L * .02, o.w);
+          y = o.y + Math.sin(v * Math.PI * 8) * o.alto * .3 * (1 - v * .4);
+          ang = ANG + Math.sin(v * Math.PI * 8 + 1.2) * .08;
+          for (var n = 0; n < 2; n++) gotas.push({ x: x, y: y, vx: (azar() - .6) * 40, vy: 10 + azar() * 50, r: .6 + azar() * 1.3, vida: 1 });
+        } else {
+          var e = Math.min(1, (t - o.cae - o.escribe) / o.va), e2 = e * e;
+          x = o.x1 + L * .02 + e2 * W * .3; y = o.y - e2 * H * .75; ang = ANG + e2 * .9; alfa = 1 - e;
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, W, H);
+        // Gotitas de tinta lima que suelta la punta al escribir
+        ctx.fillStyle = '#D4F75A';
+        gotas = gotas.filter(function (d) {
+          d.vida -= 1 / 50; d.x += d.vx / 60; d.y += d.vy / 60; d.vy += 2;
+          if (d.vida <= 0) return false;
+          ctx.globalAlpha = d.vida * .8; ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, 6.2832); ctx.fill();
+          return true;
+        });
+        ctx.globalAlpha = alfa;
+        ctx.translate(x, y); ctx.rotate(ang); ctx.scale(sx, 1);
+        ctx.drawImage(sp, -cx, -base, sw, sh);
+        ctx.globalAlpha = 1;
+      },
+      soltar: function () { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, lienzo.width, lienzo.height); lienzo.width = lienzo.height = 0; }
+    };
   }
 
   /* ---------- 3. Desplazamiento suave + escenas ---------- */

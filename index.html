@@ -58,16 +58,17 @@
     <symbol id="i-candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
   </svg>
 
-  <!-- ===== Pantalla de carga: GRAJA gigante en el centro se llena de lima mientras cuenta a 100;
-       al llegar, la pantalla se cierra hacia una línea en la mitad y deja ver la portada. ===== -->
+  <!-- ===== Pantalla de carga "La pluma": una pluma negra con borde lima cae meciéndose mientras cuenta;
+       al llegar, escribe GRAJA de un trazo en el mismo lugar del GRAJA de la portada, se va y deja ver la portada.
+       La pluma se dibuja en canvas (main.js, sección 2). ===== -->
   <div class="carga" aria-hidden="true">
     <svg class="carga__dibujo"><text x="50%" y="50%" text-anchor="middle" dominant-baseline="central">GRAJA</text></svg>
+    <canvas class="carga__pluma"></canvas>
     <div class="carga__hud">
-      <p class="carga__estado"><span class="carga__parpadeo"></span><span class="carga__frase">Cargando ideas</span></p>
-      <div class="carga__barra"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <p class="carga__frase">Cargando ideas</p>
+      <div class="carga__barra"></div>
       <p class="carga__conteo">000</p>
     </div>
-    <span class="carga__destello"></span>
   </div>
 
   <a class="saltar" href="#contenido">Saltar al contenido</a>

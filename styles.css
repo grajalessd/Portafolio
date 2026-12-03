@@ -100,24 +100,22 @@ ul, ol { padding: 0; list-style: none; }
 .enlace .icono { transition: transform .4s var(--suave); }
 .enlace:hover .icono { transform: translateX(4px); }
 
-/* =========== Pantalla de carga tipo videojuego: bloques que arman GRAJA + destello =========== */
+/* =========== Pantalla de carga "La pluma": cae meciéndose y escribe GRAJA de un trazo =========== */
 .carga { display: none; }
-.con-carga .carga { display: block; position: fixed; inset: 0; z-index: 200; background: var(--noche); transition: opacity .7s var(--suave) .35s, visibility 0s 1.1s; }
+.con-carga .carga { display: block; position: fixed; inset: 0; z-index: 200; background: radial-gradient(120% 80% at 50% 18%, #1A1A18 0%, var(--noche) 62%); transition: opacity .8s var(--suave) .2s, visibility 0s 1.1s; }
 .con-carga:not(.libre) { overflow: hidden; }
-.carga__dibujo { position: absolute; overflow: visible; }
-.carga__dibujo text { font-family: var(--f); font-weight: 900; font-variation-settings: "wdth" 125; letter-spacing: -.03em; fill: rgba(243, 238, 228, var(--relleno, 0)); stroke: var(--lima); stroke-width: 1.6; stroke-linejoin: round; stroke-opacity: calc(1 - var(--relleno, 0) * .85); }
-.carga__hud { position: absolute; left: var(--margen); right: var(--margen); bottom: calc(var(--margen) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 1rem 2rem; }
-.carga__estado { display: flex; gap: .6em; align-items: center; white-space: nowrap; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--arena); padding-bottom: .4rem; }
-.carga__parpadeo { width: .62em; height: .62em; background: var(--lima); animation: parpadeo .7s steps(2) infinite; }
-@keyframes parpadeo { 50% { opacity: 0; } }
-.carga__barra { display: grid; grid-template-columns: repeat(20, minmax(0, 1fr)); gap: 4px; height: 14px; margin-bottom: .55rem; }
-.carga__barra i { border-radius: 2px; background: rgba(243, 238, 228, .1); transition: background .15s, transform .35s var(--suave); }
-.carga__barra i.on { background: var(--lima); transform: scaleY(1.3); }
-.carga__conteo { font-size: clamp(3rem, 9vw, 7rem); font-weight: 900; font-variation-settings: "wdth" 62; line-height: .8; font-variant-numeric: tabular-nums; }
-.carga__destello { position: absolute; inset: -20%; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 45%, #FFFFFF 0%, var(--lima) 18%, rgba(212, 247, 90, 0) 55%); }
-.carga.total .carga__destello { animation: destello 1s var(--suave) forwards; }
-@keyframes destello { 0% { opacity: 0; transform: scale(.15); } 22% { opacity: 1; transform: scale(1.1); } 100% { opacity: 0; transform: scale(2.6); } }
-.carga.total .carga__hud { opacity: 0; transition: opacity .3s; }
+.carga__pluma { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.carga__dibujo { position: absolute; overflow: visible;
+  /* La tinta aparece detrás de la punta de la pluma (--w de 0 a 1), con borde suave */
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(var(--w, 0) * 106% - 6%), transparent calc(var(--w, 0) * 106%));
+  mask-image: linear-gradient(90deg, #000 calc(var(--w, 0) * 106% - 6%), transparent calc(var(--w, 0) * 106%)); }
+.carga__dibujo text { font-family: var(--f); font-weight: 900; font-variation-settings: "wdth" 125; letter-spacing: -.03em; fill: var(--crema); }
+.carga__hud { position: absolute; left: var(--margen); right: var(--margen); bottom: calc(var(--margen) + env(safe-area-inset-bottom)); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 1rem 2rem; transition: opacity .4s var(--suave); }
+.carga__frase { white-space: nowrap; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--arena); padding-bottom: .5rem; }
+.carga__barra { position: relative; height: 1px; margin-bottom: .8rem; background: rgba(243, 238, 228, .14); }
+.carga__barra::after { content: ""; position: absolute; inset: 0; background: var(--lima); transform: scaleX(var(--p, 0)); transform-origin: 0 50%; }
+.carga__conteo { font-size: clamp(2.6rem, 7vw, 5.5rem); font-weight: 900; font-variation-settings: "wdth" 62; line-height: .8; font-variant-numeric: tabular-nums; }
+.carga.escribe .carga__hud { opacity: 0; }
 .libre .carga { opacity: 0; visibility: hidden; pointer-events: none; }
 
 /* =========== Encabezado =========== */
