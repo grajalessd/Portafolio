@@ -123,30 +123,56 @@
     });
   }
 
-  // Proyectos: apenas PROYECTOS entra, una línea lima lo escanea (la palabra se queda).
-  // Cada tarjeta se forma al ritmo del scroll (sin esperas): su línea baja mientras la tarjeta sube
-  // y la imagen aparece detrás. Nunca se deshace al subir.
-  var seccionProyectos = $('.proyectos'), obras = $$('.obra');
+  // Proyectos (inspirado en "Bold ideas brought to life" de Lusion): el título y la frase suben al verlos.
+  // Debajo, los 4 proyectos empiezan pequeños y pegados como una sola pieza; al bajar, el escenario se
+  // queda fijo, el grupo crece y cada tarjeta se separa a su lugar del 2 x 2 (con un leve escalonado).
+  // Va con el scroll pero suavizado (se acerca poco a poco a donde debe estar): nunca salta.
+  var seccionProyectos = $('.proyectos'), pistaObras = $('.proyectos__pista'), grupoObras = $('.obras'), obras = $$('.obra');
   if ('IntersectionObserver' in window && !quieto) {
-    var vistaTitulo = new IntersectionObserver(function (en) {
+    var vistaCabeza = new IntersectionObserver(function (en) {
       if (!en[0].isIntersecting && en[0].boundingClientRect.top > 0) return;
-      vistaTitulo.disconnect();
-      seccionProyectos.classList.add('escaneado');
-    }, { threshold: .5 });
-    vistaTitulo.observe($('.reel__palabra'));
-  } else obras.forEach(function (o) { o.style.setProperty('--f', 1); o.classList.add('visto'); });
-  var obrasPendientes = quieto ? [] : obras.slice();
-  function escenaObras() {
-    if (!obrasPendientes.length) return;
-    var compu = innerWidth > 900;
-    obrasPendientes = obrasPendientes.filter(function (o) {
-      var r = o.getBoundingClientRect();
-      // La de la derecha va un poco detrás de la de la izquierda (escalonado suave)
-      var corre = compu && o.offsetLeft > 40 ? innerHeight * .06 : 0;
-      var f = tramo(innerHeight - r.top - corre, innerHeight * .04, innerHeight * .62);
-      if (f > (o._f || 0)) { o._f = f; o.style.setProperty('--f', f.toFixed(3)); }
-      if (o._f > .65) o.classList.add('visto');
-      return o._f < 1;
+      vistaCabeza.disconnect(); seccionProyectos.classList.add('visible');
+    }, { threshold: .25 });
+    vistaCabeza.observe($('.proyectos__cabeza'));
+  } else seccionProyectos.classList.add('visible');
+  // Cuánto debe moverse cada tarjeta para quedar pegada a las otras (se mide sin transformaciones)
+  function medirObras() {
+    if (quieto) return;
+    var m = obras.map(function (o) {
+      var marco = $('.obra__marco', o);
+      return { x: o.offsetLeft, y: o.offsetTop, w: marco.offsetWidth, h: marco.offsetHeight };
+    });
+    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    m.forEach(function (a) { x0 = Math.min(x0, a.x); x1 = Math.max(x1, a.x + a.w); y0 = Math.min(y0, a.y); y1 = Math.max(y1, a.y + a.h); });
+    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    obras.forEach(function (o, i) {
+      var a = m[i], c = i % 2, f = Math.floor(i / 2);
+      o.style.setProperty('--dx', (cx - a.w + c * a.w - a.x).toFixed(1) + 'px');
+      o.style.setProperty('--dy', (cy - a.h + f * a.h - a.y).toFixed(1) + 'px');
+    });
+  }
+  medirObras();
+  addEventListener('resize', medirObras);
+  addEventListener('load', medirObras);
+  if (document.fonts) document.fonts.ready.then(medirObras);
+  var metaObras = 0, actualObras = -1, pintadoObras = -1;
+  function apuntarObras() {
+    if (quieto) return;
+    var r = pistaObras.getBoundingClientRect(), vh = innerHeight;
+    // Empieza cuando el grupo asoma bajo el título y termina con un tramo fijo de sobra para verlos quietos
+    metaObras = tramo(vh * .4 - r.top, 0, vh * .4 + (r.height - vh) * .72);
+    if (actualObras < 0) actualObras = metaObras;
+  }
+  function animarObras() {
+    if (quieto || actualObras < 0) return;
+    var d = metaObras - actualObras;
+    actualObras = Math.abs(d) < .0006 ? metaObras : actualObras + d * .12;
+    if (actualObras === pintadoObras) return;
+    pintadoObras = actualObras;
+    var p = actualObras, s0 = movil.matches ? .6 : .42;
+    grupoObras.style.setProperty('--s', (s0 + (1 - s0) * curva(tramo(p, 0, .62))).toFixed(4));
+    obras.forEach(function (o, i) {
+      o.style.setProperty('--e', curva(tramo(p, .3 + i * .05, .85 + i * .05)).toFixed(4));
     });
   }
 
@@ -352,13 +378,14 @@
     if (!cambio) return;
     ultimoY = scrollY; forzar = false;
     if (!quieto) { escenaHeroe(); escenaProceso(); escenaSobre(); }
-    escenaObras();
+    apuntarObras();
     escenaFlotante();
   }
   addEventListener('resize', function () { forzar = true; });
   function cuadro(t) {
     if (lenis) lenis.raf(t);
     escenas();
+    animarObras();
     if (!quieto) animarSobre(t);
     requestAnimationFrame(cuadro);
   }

@@ -143,13 +143,18 @@
     </section>
 
     <!-- ===== 2. Proyectos =====
-         PROYECTOS ocupa el lugar de la primera fila; una línea lima la escanea, la borra
-         y en el mismo sitio se forman las tarjetas. Las demás se forman con su propia línea.
-         Al tocar una, crece a pantalla completa con el detalle (pantallas, texto, botón).
+         Título + frase corta (como "Bold ideas brought to life" de Lusion). Debajo, los 4 proyectos
+         empiezan pequeños y juntos, como una sola pieza; al bajar, la pantalla se queda fija mientras
+         crecen y se separan en una cuadrícula 2 x 2 (main.js: escenaObras, --e por tarjeta).
+         Al tocar uno, crece a pantalla completa con el detalle (pantallas, texto, botón).
          Para agregar uno: copia un <article class="obra"> completo y cambia colores, imágenes e id. -->
     <section class="proyectos" id="proyectos" aria-labelledby="titulo-proyectos">
-      <h2 class="reel__titulo gigante" id="titulo-proyectos"><span class="reel__palabra">Proyectos</span></h2>
-      <p class="proyectos__intro"><span>Cada una lleva al cliente directo a tu WhatsApp.</span> <span>Toca un proyecto para verlo por dentro.</span></p>
+      <div class="proyectos__cabeza">
+        <h2 class="proyectos__titulo" id="titulo-proyectos">Una parte de mis proyectos y lo que puedo hacer <em>por ti.</em></h2>
+        <p class="proyectos__intro">Tiendas, marcas y servicios con páginas que se recorren con el dedo y llevan al cliente directo a WhatsApp. Toca cualquiera para verla por dentro.</p>
+      </div>
+      <div class="proyectos__pista">
+      <div class="proyectos__fijo">
       <div class="obras">
 
         <article class="obra" style="--c-fondo:#E6D4BE; --c-tinta:#030303; --c-acento:#946038; --c-sobre:#FFF5EB">
@@ -278,6 +283,8 @@
             </div>
           </div>
         </article>
+      </div>
+      </div>
       </div>
 
       <a class="caso--proximo js-wa" data-cursor="Escribirme" data-mensaje="Hola Jerónimo, vi tu portafolio y quiero que el próximo proyecto sea el mío." href="https://wa.me/grajalessd" target="_blank" rel="noopener">
