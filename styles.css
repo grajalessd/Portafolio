@@ -541,6 +541,8 @@ ul, ol { padding: 0; list-style: none; }
   .tel__pantalla { border-radius: 21px; }
   .fases { grid-row: 3; min-height: 10.5rem; }
   .riel { grid-row: 4; font-size: .68rem; letter-spacing: .06em; }
+  /* En el celular la foto se arruga antes y queda más recorrido fijo para ver el gesto completo */
+  .sobre { height: 240svh; }
   /* En el celular la foto se abre de arriba abajo: el texto va en la mitad de abajo */
   .sobre__velo { top: auto; left: 0; width: auto; height: 50%; background: linear-gradient(180deg, rgba(10, 10, 9, .35), rgba(10, 10, 9, .85) 30%, rgba(10, 10, 9, .95)); }
   .sobre__texto { top: auto; left: 0; width: auto; height: 50%; justify-content: flex-end; padding: 0 var(--margen) calc(2rem + env(safe-area-inset-bottom)); transform: translateY(calc((1 - var(--v, 0)) * 30px)); gap: .8rem; }

@@ -188,13 +188,15 @@
     if (r.bottom < 0 || r.top > innerHeight) return;
     fijoSobre.style.setProperty('--v', sale(tramo(innerHeight - r.top, innerHeight * .45, innerHeight * .95)).toFixed(3));
     var p = tramo(-r.top, 0, r.height - innerHeight);
-    metaGesto = p > .36 ? 1 : 0;
+    // En el celular arranca apenas se lee el texto (antes llegaba tarde y la sección se acababa a mitad del gesto)
+    metaGesto = p > (movil.matches ? .1 : .36) ? 1 : 0;
     if (gestoPintado < 0) { gesto = metaGesto; }   // si se llega desde abajo, ya está botado
   }
   function animarSobre(ahora) {
     var dt = antes ? Math.min(.05, (ahora - antes) / 1000) : 0; antes = ahora;
     if (gesto !== metaGesto) {
-      var paso = dt / (metaGesto ? DURA : DURA * .8);
+      var dura = movil.matches ? DURA * 1.2 : DURA;   // en el celular un poco más pausado para que se aprecie
+      var paso = dt / (metaGesto ? dura : dura * .8);
       gesto = metaGesto ? Math.min(1, gesto + paso) : Math.max(0, gesto - paso);
     }
     if (gesto === gestoPintado) return;
