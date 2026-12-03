@@ -123,28 +123,44 @@
     });
   }
 
-  // Proyectos a) PROYECTOS se lee entero; un barrido lo escanea y la palabra se rompe en franjas que se corren a lados opuestos
-  var reel = $('.reel'), fijoReel = $('.reel__fijo'), cortes = $$('.corte');
-  cortes.forEach(function (c, i) {
-    var n = cortes.length, a = Math.max(0, i / n * 100 - .4).toFixed(2), b = Math.max(0, 100 - (i + 1) / n * 100 - .4).toFixed(2);
-    c.style.clipPath = 'inset(' + a + '% -10% ' + b + '% -10%)';
-    var d = [.35, -.8, .6, -.25, .95, -.55, .2][i % 7];
-    c.style.setProperty('--d', d);
-  });
-  function escenaReel() {
-    var e = progresoFijo(reel); if (!e.visible) return;
-    var p = e.p;
-    fijoReel.style.setProperty('--scan', tramo(p, .1, .42).toFixed(3));
-    fijoReel.style.setProperty('--rompe', curva(tramo(p, .3, .95)).toFixed(4));
-    fijoReel.style.setProperty('--fuera', tramo(p, .62, .98).toFixed(3));
+  // Proyectos: al llegar, una línea lima escanea PROYECTOS (la palabra se queda) y sigue bajando:
+  // forma la primera fila de tarjetas; las demás se forman con su propia línea al bajar.
+  var seccionProyectos = $('.proyectos'), tituloProyectos = $('.reel__titulo'), obras = $$('.obra');
+  function primeraFila() {
+    var top0 = obras[0].offsetTop;
+    return obras.filter(function (o) { return Math.abs(o.offsetTop - top0) < 4; });
   }
-
-  // Proyectos b) galería 2 x 2: entran suave al bajar
-  var obras = $$('.obra');
   if ('IntersectionObserver' in window && !quieto) {
-    var vistaObras = new IntersectionObserver(function (en) { en.forEach(function (x) { if (x.isIntersecting) { x.target.classList.add('visto'); vistaObras.unobserve(x.target); } }); }, { threshold: .12, rootMargin: '0px 0px -6% 0px' });
-    obras.forEach(function (o) { vistaObras.observe(o); });
+    var fila = primeraFila();
+    // La primera fila se forma cuando la palabra ya se lee entera en la pantalla
+    var vistaTitulo = new IntersectionObserver(function (en) {
+      // También si se pasó de largo (la palabra ya quedó arriba)
+      if (!en[0].isIntersecting && en[0].boundingClientRect.top > 0) return;
+      vistaTitulo.disconnect();
+      seccionProyectos.classList.add('escaneado');
+      fila.forEach(function (o, i) { o.style.setProperty('--retraso', (.75 + i * .14) + 's'); o.classList.add('visto'); });
+    }, { threshold: .75, rootMargin: '0px 0px -30% 0px' });
+    vistaTitulo.observe($('.reel__palabra'));
+    var vistaObras = new IntersectionObserver(function (en) {
+      en.forEach(function (x) {
+        // Si se pasó de largo (salto con el menú), queda formada de una vez
+        if (!x.isIntersecting && x.boundingClientRect.top > 0) return;
+        var o = x.target; vistaObras.unobserve(o);
+        o.style.setProperty('--retraso', (o.offsetLeft > 40 && innerWidth > 900 ? .14 : 0) + 's');
+        o.classList.add('visto');
+      });
+    }, { threshold: .2, rootMargin: '0px 0px -8% 0px' });
+    obras.forEach(function (o) { if (fila.indexOf(o) < 0) vistaObras.observe(o); });
   } else obras.forEach(function (o) { o.classList.add('visto'); });
+
+  // El próximo: en pantallas táctiles las letras en trazo se llenan solas al verla
+  var proximo = $('.caso--proximo');
+  if (proximo && !mouse && 'IntersectionObserver' in window) {
+    var vistaProximo = new IntersectionObserver(function (en) {
+      if (en[0].isIntersecting) { setTimeout(function () { proximo.classList.add('lleno'); }, 500); vistaProximo.disconnect(); }
+    }, { threshold: .6 });
+    vistaProximo.observe(proximo);
+  }
 
   // Proceso: un celular que muestra cada etapa
   var proceso = $('.proceso'), fijoProceso = $('.proceso__fijo'), fases = $$('.fase'), faseActual = 0;
@@ -160,32 +176,168 @@
     }
   }
 
-  // Sobre mí: el texto aparece mientras llega la foto; luego la foto se corta en tiras que se van
-  // en cascada desde el centro (unas suben, otras bajan, girando) y deja ver los colores de la foto
-  var sobre = $('.sobre'), fijoSobre = $('.sobre__fijo'), contTiras = $('.tiras'), tiras = [];
-  (function armarTiras() {
-    var base = $('.tira', contTiras), n = movil.matches ? 6 : 10;
-    tiras.push(base);
-    for (var i = 1; i < n; i++) { var c = base.cloneNode(true); $('img', c).alt = ''; c.setAttribute('aria-hidden', 'true'); contTiras.appendChild(c); tiras.push(c); }
-    tiras.forEach(function (t, i) {
-      var a = (i / n * 100).toFixed(3), b = (100 - (i + 1) / n * 100).toFixed(3);
-      t.style.clipPath = 'inset(0 ' + b + '% 0 ' + a + '%)';
-      t._centro = Math.abs(i - (n - 1) / 2) / ((n - 1) / 2);
-      t._dir = i % 2 ? 1 : -1;
-      t._lado = (i - (n - 1) / 2) / n;
-    });
-  })();
+  // Sobre mí: el texto aparece mientras llega la foto. Al seguir bajando, la foto se agarra, se arruga
+  // rápido hasta quedar hecha una bolita y se bota lejos (WebGL). Va por tiempo, no por scroll: el gesto
+  // siempre tiene la misma fuerza. Si se vuelve a subir, se desarruga.
+  var sobre = $('.sobre'), fijoSobre = $('.sobre__fijo'), papel = $('.papel'), fotoPapel = $('.papel__foto');
+  var arrugar = crearPapel($('.papel__lienzo'), fotoPapel);
+  var gesto = 0, metaGesto = 0, gestoPintado = -1, antes = 0;
+  var DURA = 1.35;   // segundos del gesto completo (arrugar + botar)
   function escenaSobre() {
     var r = sobre.getBoundingClientRect();
     if (r.bottom < 0 || r.top > innerHeight) return;
     fijoSobre.style.setProperty('--v', sale(tramo(innerHeight - r.top, innerHeight * .45, innerHeight * .95)).toFixed(3));
-    var p = tramo(-r.top, 0, r.height - innerHeight), o = tramo(p, .28, .86);
-    fijoSobre.style.setProperty('--o', curva(o).toFixed(4));
-    tiras.forEach(function (t) {
-      var k = curva(tramo(o * 1.55 - t._centro * .55, 0, 1));
-      t.style.transform = 'translate(' + (t._lado * k * 60).toFixed(2) + '%, ' + (t._dir * k * 112).toFixed(2) + '%) rotate(' + (t._dir * k * 9).toFixed(2) + 'deg)';
-      t.style.setProperty('--sombra', (k * .55).toFixed(3));
-    });
+    var p = tramo(-r.top, 0, r.height - innerHeight);
+    metaGesto = p > .36 ? 1 : 0;
+    if (gestoPintado < 0) { gesto = metaGesto; }   // si se llega desde abajo, ya está botado
+  }
+  function animarSobre(ahora) {
+    var dt = antes ? Math.min(.05, (ahora - antes) / 1000) : 0; antes = ahora;
+    if (gesto !== metaGesto) {
+      var paso = dt / (metaGesto ? DURA : DURA * .8);
+      gesto = metaGesto ? Math.min(1, gesto + paso) : Math.max(0, gesto - paso);
+    }
+    if (gesto === gestoPintado) return;
+    gestoPintado = gesto;
+    var g = gesto;
+    var k = curva(tramo(g, 0, .5));            // arrugar: rápido y apretado
+    var t = tramo(g, .5, 1);                   // botar: impulso y vuelo lejos
+    fijoSobre.style.setProperty('--q', tramo(g, 0, .14).toFixed(3));
+    fijoSobre.style.setProperty('--o', curva(tramo(g, .3, .9)).toFixed(4));
+    var usar3d = g > 0 && arrugar && arrugar.dibujar(k, t);
+    papel.classList.toggle('en-3d', !!usar3d);
+    if (!usar3d) {
+      // Sin WebGL: la foto se encoge, gira y sale (más sencillo, mismo sentido)
+      var z = sale(t);
+      fotoPapel.style.transform = g > 0 ? 'translate(' + (z * 60) + 'vw, ' + (-z * 80) + 'vh) rotate(' + (k * 25 + z * 400) + 'deg) scale(' + ((1 - k * .82) * (1 - z * .8)) + ')' : '';
+      fotoPapel.style.borderRadius = (k * 50) + '%';
+      fotoPapel.style.opacity = 1 - tramo(t, .8, 1);
+    } else { fotoPapel.style.transform = ''; fotoPapel.style.opacity = ''; }
+  }
+
+  function crearPapel(lienzo, foto) {
+    if (quieto || !lienzo) return null;
+    var gl = null;
+    try { gl = lienzo.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true }); } catch (e) {}
+    if (!gl) return null;
+    var VS = [
+      'attribute vec2 aUv;',
+      'uniform float uK, uT, uAsp; uniform vec4 uTex;',
+      'varying vec2 vTex; varying float vLuz;',
+      'float tri(float x){ return abs(fract(x) - .5); }',
+      // Pliegues rectos en muchas direcciones: así se ve el papel arrugado
+      'float pliegues(vec2 s){',
+      '  float w = tri(dot(s, vec2(.83,.55))*3.1+.2) + .8*tri(dot(s, vec2(-.42,.91))*4.3+.7) + .6*tri(dot(s, vec2(.97,-.24))*5.7+.1)',
+      '    + .45*tri(dot(s, vec2(-.71,-.70))*7.9+.5) + .3*tri(dot(s, vec2(.25,.97))*11.3+.3) + .22*tri(dot(s, vec2(.6,-.8))*15.1);',
+      '  return (w - .839) * 2.0;',
+      '}',
+      'vec3 rotar(vec3 p, vec3 eje, float a){ float c = cos(a), s = sin(a); return p*c + cross(eje, p)*s + eje*dot(eje, p)*(1.-c); }',
+      'vec3 pos(vec2 uv){',
+      '  vec2 s = (uv - .5) * vec2(uAsp, -1.);',
+      '  float rho = length(s / (vec2(uAsp, 1.) * .5)) * .7071;',
+      '  float w = pliegues(s), w2 = pliegues(s * 2.6 + vec2(1.7, -.9)), w3 = pliegues(s * 6.1 + vec2(-.4, 2.3));',
+      // Las manos aprietan desde los bordes: llegan antes al centro que el medio de la hoja
+      '  float e = clamp(uK * 1.6 - (1. - rho) * .6, 0., 1.); e = e*e*(3.-2.*e);',
+      '  float arruga = smoothstep(0., .3, uK);',
+      '  vec3 plano = vec3(s * (1. - .18 * uK), (w * .08 + w2 * .04) * arruga);',
+      // La bolita: toda la hoja envuelta en una esfera pequeña, con pliegues cada vez más finos
+      '  float R = .115, phi = atan(s.y, s.x), th = rho * 3.1416;',
+      '  vec3 dir = vec3(sin(th)*cos(phi), sin(th)*sin(phi), cos(th));',
+      '  vec3 bola = dir * R * (1. + .1 * w + .16 * w2 + .12 * w3);',
+      '  vec3 p = mix(plano, bola, e);',
+      // A mitad de camino la hoja se encoge en pliegues fuertes (el apretón)
+      '  float apreton = sin(e * 3.1416);',
+      '  p += vec3(normalize(s + 1e-4) * w2 * .05, w * .16 + w3 * .05) * apreton;',
+      '  p = rotar(p, normalize(vec3(.3, 1., .2)), uK * 1.1);',
+      // El lanzamiento: toma impulso hacia atrás y sale girando en arco hacia el fondo
+      '  float t = uT, imp = sin(min(t / .18, 1.) * 3.1416) * (1. - step(.18, t));',
+      '  float v = clamp((t - .12) / .88, 0., 1.); v = 1. - pow(1. - v, 2.2);',
+      '  p = rotar(p, normalize(vec3(.2, .4, 1.)), t * 13.);',
+      '  p += vec3(-.05 * imp + v * 3.2 * uAsp, -.07 * imp + 4.4 * v - 1.9 * v * v, .25 * imp - 15. * v);',
+      '  return p;',
+      '}',
+      'void main(){',
+      '  vec3 p = pos(aUv);',
+      '  vec3 n = normalize(cross(pos(aUv + vec2(.003, 0.)) - p, pos(aUv + vec2(0., .003)) - p));',
+      '  float luz = .42 + .66 * abs(dot(n, normalize(vec3(-.45, .55, .7))));',
+      '  vLuz = mix(1., luz, smoothstep(0., .1, uK));',
+      '  vTex = uTex.zw + aUv * uTex.xy;',
+      '  float f = 2.4 / (2.4 - p.z);',
+      '  gl_Position = vec4(p.x * f / (uAsp * .5), p.y * f / .5, -p.z * .05, 1.);',
+      '}'
+    ].join('\n');
+    var FS = [
+      'precision mediump float;',
+      'uniform sampler2D uImg; uniform float uA;',
+      'varying vec2 vTex; varying float vLuz;',
+      'void main(){',
+      // El reverso de la foto es papel crema
+      '  vec3 c = gl_FrontFacing ? vec3(.95, .93, .89) : texture2D(uImg, vTex).rgb;',
+      '  gl_FragColor = vec4(c * vLuz * uA, uA);',
+      '}'
+    ].join('\n');
+    function sombreador(tipo, src) {
+      var sh = gl.createShader(tipo); gl.shaderSource(sh, src); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) { console.warn(gl.getShaderInfoLog(sh)); return null; }
+      return sh;
+    }
+    var vs = sombreador(gl.VERTEX_SHADER, VS), fs = sombreador(gl.FRAGMENT_SHADER, FS);
+    if (!vs || !fs) return null;
+    var prog = gl.createProgram(); gl.attachShader(prog, vs); gl.attachShader(prog, fs); gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+
+    // Malla de la hoja (menos puntos en el celular)
+    var N = movil.matches ? 72 : 110, uv = [], idx = [];
+    for (var j = 0; j <= N; j++) for (var i = 0; i <= N; i++) uv.push(i / N, j / N);
+    for (j = 0; j < N; j++) for (i = 0; i < N; i++) { var a = j * (N + 1) + i; idx.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1); }
+    var bUv = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, bUv); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(uv), gl.STATIC_DRAW);
+    var lUv = gl.getAttribLocation(prog, 'aUv'); gl.enableVertexAttribArray(lUv); gl.vertexAttribPointer(lUv, 2, gl.FLOAT, false, 0, 0);
+    var bIdx = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, bIdx); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+    var U = {}; ['uK', 'uT', 'uAsp', 'uTex', 'uImg', 'uA'].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+    gl.enable(gl.DEPTH_TEST); gl.clearColor(0, 0, 0, 0);
+
+    var tex = null, ancho = 0, alto = 0, perdido = false;
+    lienzo.addEventListener('webglcontextlost', function (ev) { ev.preventDefault(); perdido = true; });
+    function cargarTextura() {
+      if (tex || !foto.complete || !foto.naturalWidth) return !!tex;
+      tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, foto); } catch (e) { tex = null; return false; }
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.uniform1i(U.uImg, 0);
+      return true;
+    }
+    function medir() {
+      var dpr = Math.min(devicePixelRatio || 1, movil.matches ? 1.5 : 2);
+      var w = lienzo.clientWidth, h = lienzo.clientHeight;
+      if (!w || !h) return false;
+      if (w !== ancho || h !== alto) {
+        ancho = w; alto = h;
+        lienzo.width = Math.round(w * dpr); lienzo.height = Math.round(h * dpr);
+        gl.viewport(0, 0, lienzo.width, lienzo.height);
+        // Encaje "cover" con el mismo encuadre que la foto (38 % 32 %)
+        var asp = w / h, aspImg = foto.naturalWidth / foto.naturalHeight, sx = 1, sy = 1;
+        if (asp > aspImg) sy = aspImg / asp; else sx = asp / aspImg;
+        gl.uniform1f(U.uAsp, asp);
+        gl.uniform4f(U.uTex, sx, sy, (1 - sx) * .38, (1 - sy) * .32);
+      }
+      return true;
+    }
+    return {
+      dibujar: function (k, t) {
+        if (perdido || !cargarTextura()) return false;
+        papel.classList.add('en-3d');
+        if (!medir()) return false;
+        gl.uniform1f(U.uK, k); gl.uniform1f(U.uT, t);
+        gl.uniform1f(U.uA, 1 - tramo(t, .82, 1));   // a lo lejos se pierde
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        if (t < 1) gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+        return true;
+      }
+    };
   }
 
   var waFlotante = $('.wa-flotante');
@@ -200,13 +352,14 @@
     var cambio = scrollY !== ultimoY || forzar;
     if (!cambio) return;
     ultimoY = scrollY; forzar = false;
-    if (!quieto) { escenaHeroe(); escenaReel(); escenaProceso(); escenaSobre(); }
+    if (!quieto) { escenaHeroe(); escenaProceso(); escenaSobre(); }
     escenaFlotante();
   }
   addEventListener('resize', function () { forzar = true; });
   function cuadro(t) {
     if (lenis) lenis.raf(t);
     escenas();
+    if (!quieto) animarSobre(t);
     requestAnimationFrame(cuadro);
   }
   requestAnimationFrame(cuadro);
@@ -215,7 +368,7 @@
   function destinoDe(hash) {
     var el = document.querySelector(hash); if (!el) return null;
     var y = el.getBoundingClientRect().top + scrollY;
-    if (hash === '#proyectos' && !quieto) y = reel.getBoundingClientRect().top + scrollY + (reel.offsetHeight - innerHeight) * .9;
+    if (hash === '#proyectos') y -= innerHeight * .08;
     if (hash === '#sobre-mi' && !quieto) y += innerHeight * .1;
     if (hash === '#contacto' && !quieto) y -= innerHeight * .45;
     if (hash === '#inicio') y = 0;

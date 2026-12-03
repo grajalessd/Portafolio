@@ -26,6 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Playfair+Display&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&display=swap&text=tu%20proyecto%20empieza%20aqu%C3%AD" rel="stylesheet">
   <link rel="preload" as="image" href="img/portada-1600.jpg" imagesrcset="img/portada-1000.jpg 1000w, img/portada-1600.jpg 1600w, img/portada-2400.jpg 2400w" imagesizes="100vw">
 
   <link rel="stylesheet" href="styles.css">
@@ -141,18 +142,13 @@
       </div>
     </section>
 
-    <!-- ===== 2. Proyectos (inspirado en lusion.co) =====
-         a) Pantalla que pasa los proyectos y crece hasta llenar todo al bajar.
-         b) Galería en dos columnas desfasadas: las tarjetas se doblan como tela según la velocidad del scroll.
-         c) Al tocar una, la tarjeta se expande a pantalla completa con el detalle (pantallas, texto, botón).
+    <!-- ===== 2. Proyectos =====
+         PROYECTOS ocupa el lugar de la primera fila; una línea lima la escanea, la borra
+         y en el mismo sitio se forman las tarjetas. Las demás se forman con su propia línea.
+         Al tocar una, crece a pantalla completa con el detalle (pantallas, texto, botón).
          Para agregar uno: copia un <article class="obra"> completo y cambia colores, imágenes e id. -->
-    <section class="reel" aria-labelledby="titulo-proyectos">
-      <div class="reel__fijo">
-        <h2 class="reel__titulo gigante" id="titulo-proyectos"><span class="solo-lector">Proyectos</span><span class="cortes" aria-hidden="true"><span class="corte">PROYECTOS</span><span class="corte">PROYECTOS</span><span class="corte">PROYECTOS</span><span class="corte">PROYECTOS</span><span class="corte">PROYECTOS</span><span class="corte">PROYECTOS</span><span class="corte">PROYECTOS</span><i class="reel__barrido"></i></span></h2>
-      </div>
-    </section>
-
     <section class="proyectos" id="proyectos" aria-labelledby="titulo-proyectos">
+      <h2 class="reel__titulo gigante" id="titulo-proyectos"><span class="reel__palabra">Proyectos</span></h2>
       <p class="proyectos__intro"><span>Cada una lleva al cliente directo a tu WhatsApp.</span> <span>Toca un proyecto para verlo por dentro.</span></p>
       <div class="obras">
 
@@ -284,10 +280,14 @@
         </article>
       </div>
 
-      <a class="caso--proximo gota js-wa" data-mensaje="Hola Jerónimo, vi tu portafolio y quiero que el próximo proyecto sea el mío." href="https://wa.me/grajalessd" target="_blank" rel="noopener">
+      <a class="caso--proximo js-wa" data-cursor="Escribirme" data-mensaje="Hola Jerónimo, vi tu portafolio y quiero que el próximo proyecto sea el mío." href="https://wa.me/grajalessd" target="_blank" rel="noopener">
         <span class="proximo">
+          <span class="nota" aria-hidden="true">tu proyecto empieza aquí</span>
           <span class="proximo__titulo">El próximo puede ser el tuyo.</span>
-          <span class="proximo__pie">Cuéntame tu idea y te muestro cómo se vería <svg class="icono" aria-hidden="true"><use href="#i-flecha"/></svg></span>
+          <span class="proximo__pie">
+            <span class="proximo__sub">Cuéntame tu idea y te muestro cómo se vería.</span>
+            <span class="proximo__flecha" aria-hidden="true"><svg class="icono"><use href="#i-flecha"/></svg></span>
+          </span>
         </span>
       </a>
     </section>
@@ -411,16 +411,16 @@
     </section>
 
     <!-- ===== 6. Sobre mí: foto grande con una franja oscura a la derecha donde aparece el texto.
-         Al seguir bajando, la foto se corta en tiras que se van en cascada desde el centro y deja ver los colores de la foto y el contacto. ===== -->
+         Al seguir bajando, la foto se arruga como un papel (WebGL), se hace bola y sale volando: detrás queda ¿Empezamos?. ===== -->
     <section class="sobre" id="sobre-mi" aria-labelledby="titulo-sobre">
       <div class="sobre__fijo">
         <div class="sobre__detras">
-          <!-- Colores sacados de la foto (camiseta, montaña, seto, ladrillo, cielo) que se riegan desde la línea donde se parte -->
-          <div class="manchas" aria-hidden="true"><i style="--m:#E3CDA3; --x:-18%; --y:-10%"></i><i style="--m:#6F8F4C; --x:22%; --y:-24%"></i><i style="--m:#A4433A; --x:-30%; --y:26%"></i><i style="--m:#9DB2C9; --x:30%; --y:22%"></i><i style="--m:#D4F75A; --x:4%; --y:6%"></i></div>
-          <h2 class="gigante gigante--contacto" id="titulo-contacto" data-cifra>¿Empezamos?</h2>
+          <div class="aura" aria-hidden="true"></div>
+          <h2 class="gigante gigante--contacto" id="titulo-contacto">¿Empezamos<span>?</span></h2>
         </div>
-        <div class="tiras">
-          <div class="tira"><img src="img/sobre-mi-2000.jpg" srcset="img/sobre-mi-1200.jpg 1200w, img/sobre-mi-2000.jpg 2000w" sizes="100vw" width="1200" height="1548" loading="lazy" decoding="async" alt="Jerónimo sonriendo, sentado en su moto frente a las montañas"></div>
+        <div class="papel">
+          <img class="papel__foto" src="img/sobre-mi-2000.jpg" srcset="img/sobre-mi-1200.jpg 1200w, img/sobre-mi-2000.jpg 2000w" sizes="100vw" width="1200" height="1548" loading="lazy" decoding="async" alt="Jerónimo sonriendo, sentado en su moto frente a las montañas">
+          <canvas class="papel__lienzo" aria-hidden="true"></canvas>
         </div>
         <div class="sobre__capa">
           <div class="sobre__velo"></div>
