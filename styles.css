@@ -246,13 +246,13 @@ ul, ol { padding: 0; list-style: none; }
 .proyectos__intro span:last-child { color: var(--lima); }
 .obras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(3rem, 6vw, 6rem) clamp(1.2rem, 3vw, 3rem); padding: clamp(2rem, 5vh, 3.5rem) var(--margen) 0; }
 /* b) Cada tarjeta se forma de arriba abajo bajo su propia línea lima */
-.js .obra__marco picture { clip-path: inset(0 0 100% 0); }
-.js .obra.visto .obra__marco picture { clip-path: inset(0); transition: clip-path var(--barrido-t) var(--barrido) var(--retraso, 0s); }
-.js .obra__marco::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 2px; background: var(--lima); box-shadow: 0 0 14px 2px var(--lima-luz); opacity: 0; pointer-events: none; }
-.js .obra.visto .obra__marco::after { animation: barrer var(--barrido-t) var(--barrido) var(--retraso, 0s) forwards; }
+/* --f (0→1) lo pone el scroll; la transición corta lo suaviza para que nunca salte */
+.js .obra { --f: 0; }
+.js .obra__marco picture { clip-path: inset(0 0 calc(100% - var(--f) * 100%) 0); transition: clip-path .55s var(--suave); }
+.js .obra__marco::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; top: calc(var(--f) * 100%); height: 2px; margin-top: -1px; background: var(--lima); box-shadow: 0 0 14px 2px var(--lima-luz); opacity: calc(min(1, var(--f) * 14) * min(1, (1 - var(--f)) * 14)); pointer-events: none; transition: top .55s var(--suave), opacity .55s var(--suave); }
 .js .obra__meta, .js .obra__nombre { opacity: 0; transform: translate3d(0, 14px, 0); transition: opacity .8s var(--suave), transform .9s var(--suave); }
-.js .obra.visto .obra__meta, .js .obra.visto .obra__nombre { opacity: 1; transform: none; transition-delay: calc(var(--retraso, 0s) + var(--barrido-t) * .7); }
-.js .obra.visto .obra__nombre { transition-delay: calc(var(--retraso, 0s) + var(--barrido-t) * .78); }
+.js .obra.visto .obra__meta, .js .obra.visto .obra__nombre { opacity: 1; transform: none; }
+.js .obra.visto .obra__nombre { transition-delay: .08s; }
 .obra__abrir { display: grid; gap: .8rem; width: 100%; text-align: left; }
 .obra__marco {
   position: relative; display: block; aspect-ratio: 16 / 10; border-radius: 18px; overflow: hidden;

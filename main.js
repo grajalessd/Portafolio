@@ -123,35 +123,32 @@
     });
   }
 
-  // Proyectos: al llegar, una línea lima escanea PROYECTOS (la palabra se queda) y sigue bajando:
-  // forma la primera fila de tarjetas; las demás se forman con su propia línea al bajar.
-  var seccionProyectos = $('.proyectos'), tituloProyectos = $('.reel__titulo'), obras = $$('.obra');
-  function primeraFila() {
-    var top0 = obras[0].offsetTop;
-    return obras.filter(function (o) { return Math.abs(o.offsetTop - top0) < 4; });
-  }
+  // Proyectos: apenas PROYECTOS entra, una línea lima lo escanea (la palabra se queda).
+  // Cada tarjeta se forma al ritmo del scroll (sin esperas): su línea baja mientras la tarjeta sube
+  // y la imagen aparece detrás. Nunca se deshace al subir.
+  var seccionProyectos = $('.proyectos'), obras = $$('.obra');
   if ('IntersectionObserver' in window && !quieto) {
-    var fila = primeraFila();
-    // La primera fila se forma cuando la palabra ya se lee entera en la pantalla
     var vistaTitulo = new IntersectionObserver(function (en) {
-      // También si se pasó de largo (la palabra ya quedó arriba)
       if (!en[0].isIntersecting && en[0].boundingClientRect.top > 0) return;
       vistaTitulo.disconnect();
       seccionProyectos.classList.add('escaneado');
-      fila.forEach(function (o, i) { o.style.setProperty('--retraso', (.75 + i * .14) + 's'); o.classList.add('visto'); });
-    }, { threshold: .75, rootMargin: '0px 0px -30% 0px' });
+    }, { threshold: .5 });
     vistaTitulo.observe($('.reel__palabra'));
-    var vistaObras = new IntersectionObserver(function (en) {
-      en.forEach(function (x) {
-        // Si se pasó de largo (salto con el menú), queda formada de una vez
-        if (!x.isIntersecting && x.boundingClientRect.top > 0) return;
-        var o = x.target; vistaObras.unobserve(o);
-        o.style.setProperty('--retraso', (o.offsetLeft > 40 && innerWidth > 900 ? .14 : 0) + 's');
-        o.classList.add('visto');
-      });
-    }, { threshold: .2, rootMargin: '0px 0px -8% 0px' });
-    obras.forEach(function (o) { if (fila.indexOf(o) < 0) vistaObras.observe(o); });
-  } else obras.forEach(function (o) { o.classList.add('visto'); });
+  } else obras.forEach(function (o) { o.style.setProperty('--f', 1); o.classList.add('visto'); });
+  var obrasPendientes = quieto ? [] : obras.slice();
+  function escenaObras() {
+    if (!obrasPendientes.length) return;
+    var compu = innerWidth > 900;
+    obrasPendientes = obrasPendientes.filter(function (o) {
+      var r = o.getBoundingClientRect();
+      // La de la derecha va un poco detrás de la de la izquierda (escalonado suave)
+      var corre = compu && o.offsetLeft > 40 ? innerHeight * .06 : 0;
+      var f = tramo(innerHeight - r.top - corre, innerHeight * .04, innerHeight * .62);
+      if (f > (o._f || 0)) { o._f = f; o.style.setProperty('--f', f.toFixed(3)); }
+      if (o._f > .65) o.classList.add('visto');
+      return o._f < 1;
+    });
+  }
 
   // El próximo: en pantallas táctiles las letras en trazo se llenan solas al verla
   var proximo = $('.caso--proximo');
@@ -355,6 +352,7 @@
     if (!cambio) return;
     ultimoY = scrollY; forzar = false;
     if (!quieto) { escenaHeroe(); escenaProceso(); escenaSobre(); }
+    escenaObras();
     escenaFlotante();
   }
   addEventListener('resize', function () { forzar = true; });
