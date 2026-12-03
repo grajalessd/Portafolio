@@ -281,58 +281,55 @@
     });
   }
 
-  // Proyectos (inspirado en "Bold ideas brought to life" de Lusion): el título y la frase suben al verlos.
-  // Debajo, los 4 proyectos empiezan pequeños y pegados como una sola pieza; al bajar, el escenario se
-  // queda fijo, el grupo crece y cada tarjeta se separa a su lugar del 2 x 2 (con un leve escalonado).
-  // Va con el scroll pero suavizado (se acerca poco a poco a donde debe estar): nunca salta.
-  var seccionProyectos = $('.proyectos'), pistaObras = $('.proyectos__pista'), grupoObras = $('.obras'), obras = $$('.obra');
+  // Proyectos: el título y la frase suben al verlos; cada proyecto ya está grande y solo sube suave
+  // (y su captura se descubre) apenas asoma en pantalla. Nunca se deshace al subir.
+  var seccionProyectos = $('.proyectos'), obras = $$('.obra');
   if ('IntersectionObserver' in window && !quieto) {
     var vistaCabeza = new IntersectionObserver(function (en) {
       if (!en[0].isIntersecting && en[0].boundingClientRect.top > 0) return;
       vistaCabeza.disconnect(); seccionProyectos.classList.add('visible');
     }, { threshold: .25 });
     vistaCabeza.observe($('.proyectos__cabeza'));
-  } else seccionProyectos.classList.add('visible');
-  // Cuánto debe moverse cada tarjeta para quedar pegada a las otras (se mide sin transformaciones)
-  function medirObras() {
-    if (quieto) return;
-    var m = obras.map(function (o) {
-      var marco = $('.obra__marco', o);
-      return { x: o.offsetLeft, y: o.offsetTop, w: marco.offsetWidth, h: marco.offsetHeight };
-    });
-    var x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    m.forEach(function (a) { x0 = Math.min(x0, a.x); x1 = Math.max(x1, a.x + a.w); y0 = Math.min(y0, a.y); y1 = Math.max(y1, a.y + a.h); });
-    var cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
-    obras.forEach(function (o, i) {
-      var a = m[i], c = i % 2, f = Math.floor(i / 2);
-      o.style.setProperty('--dx', (cx - a.w + c * a.w - a.x).toFixed(1) + 'px');
-      o.style.setProperty('--dy', (cy - a.h + f * a.h - a.y).toFixed(1) + 'px');
-    });
+    var vistaObras = new IntersectionObserver(function (en) {
+      en.forEach(function (e) {
+        if (e.isIntersecting || e.boundingClientRect.top < 0) { e.target.classList.add('vista'); vistaObras.unobserve(e.target); }
+      });
+    }, { threshold: .12 });
+    obras.forEach(function (o) { vistaObras.observe(o); });
+  } else { seccionProyectos.classList.add('visible'); obras.forEach(function (o) { o.classList.add('vista'); }); }
+  // Arco lima (como el de Lusion): sale por la izquierda detrás del título, se curva y baja vertical
+  // hasta aterrizar en el borde de arriba de la primera tarjeta. Se dibuja al ritmo del scroll.
+  var arco = $('.proyectos__arco'), arcoTrazo = arco && $('path', arco), arcoFin = 0;
+  function medirArco() {
+    if (!arco) return;
+    // offsetTop/offsetLeft ignoran las transformaciones de entrada (las tarjetas suben 48px al aparecer)
+    function pos(el) { var x = 0, y = 0; while (el && el !== seccionProyectos) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; } return { x: x, y: y }; }
+    var t = $('.proyectos__titulo'), m = $('.obra__marco', obras[0]), pt = pos(t), pm = pos(m);
+    var W = seccionProyectos.offsetWidth, sx = -W * .04, sy = pt.y + t.offsetHeight * .08;
+    var ex = pm.x + m.offsetWidth * .6, ey = pm.y + 3;
+    if (movil.matches) {
+      // En el celular baja por la sangría de la frase (sin pasar por encima del texto)
+      sy = pos($('.proyectos__intro')).y - W * .1; sx = -W * .1; ex = W * .09;
+    }
+    arcoTrazo.setAttribute('d', 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) +
+      ' C' + (ex * .62).toFixed(1) + ' ' + (sy - (ey - sy) * .02).toFixed(1) + ' ' + ex.toFixed(1) + ' ' + (sy + (ey - sy) * .32).toFixed(1) +
+      ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1));
+    arco.style.setProperty('--arco-alto', ey + 'px');
+    arcoFin = ey;
+    forzar = true;
   }
-  medirObras();
-  addEventListener('resize', medirObras);
-  addEventListener('load', medirObras);
-  if (document.fonts) document.fonts.ready.then(medirObras);
-  var metaObras = 0, actualObras = -1, pintadoObras = -1;
-  function apuntarObras() {
-    if (quieto) return;
-    var r = pistaObras.getBoundingClientRect(), vh = innerHeight;
-    // Empieza cuando el grupo asoma bajo el título y termina con un tramo fijo de sobra para verlos quietos
-    metaObras = tramo(vh * .4 - r.top, 0, vh * .4 + (r.height - vh) * .72);
-    if (actualObras < 0) actualObras = metaObras;
+  function escenaArco() {
+    if (!arco) return;
+    if (quieto) { arco.style.setProperty('--arco', 0); return; }
+    var top = seccionProyectos.getBoundingClientRect().top, vh = innerHeight;
+    // empieza cuando la sección asoma y termina justo cuando la primera tarjeta entra por abajo
+    var p = tramo(vh * .9 - top, 0, Math.max(arcoFin - vh * .05, 1));
+    arco.style.setProperty('--arco', (1 - curva(p)).toFixed(4));
   }
-  function animarObras() {
-    if (quieto || actualObras < 0) return;
-    var d = metaObras - actualObras;
-    actualObras = Math.abs(d) < .0006 ? metaObras : actualObras + d * .12;
-    if (actualObras === pintadoObras) return;
-    pintadoObras = actualObras;
-    var p = actualObras, s0 = movil.matches ? .6 : .42;
-    grupoObras.style.setProperty('--s', (s0 + (1 - s0) * curva(tramo(p, 0, .62))).toFixed(4));
-    obras.forEach(function (o, i) {
-      o.style.setProperty('--e', curva(tramo(p, .3 + i * .05, .85 + i * .05)).toFixed(4));
-    });
-  }
+  medirArco();
+  addEventListener('resize', medirArco);
+  addEventListener('load', medirArco);
+  if (document.fonts) document.fonts.ready.then(medirArco);
 
   // El próximo: en pantallas táctiles las letras en trazo se llenan solas al verla
   var proximo = $('.caso--proximo');
@@ -536,14 +533,13 @@
     if (!cambio) return;
     ultimoY = scrollY; forzar = false;
     if (!quieto) { escenaHeroe(); escenaProceso(); escenaSobre(); }
-    apuntarObras();
     escenaFlotante();
+    escenaArco();
   }
   addEventListener('resize', function () { forzar = true; });
   function cuadro(t) {
     if (lenis) lenis.raf(t);
     escenas();
-    animarObras();
     if (!quieto) animarSobre(t);
     requestAnimationFrame(cuadro);
   }
@@ -849,8 +845,111 @@
     })(performance.now());
   })();
 
-  /* ---------- 9a. Detalle de cada proyecto: la tarjeta crece hasta llenar la pantalla ---------- */
-  var detalleAbierto = null, botonOrigen = null;
+  /* ---------- 9a. Detalle de cada proyecto: "lente líquido" ----------
+     Al tocar un proyecto, su captura sale de la tarjeta y viaja hasta llenar la pantalla como si pasara
+     por un lente (el centro se agranda, el contorno ondula, los colores se separan en los bordes).
+     Luego el color de la marca sube desde abajo como líquido, con una orilla de su acento, y ahí
+     aparece el detalle. Al cerrar, lo mismo al revés y la captura vuelve a su tarjeta.
+     Sin WebGL o con "reducir movimiento": la tarjeta crece con un recorte (clip-path). */
+  var lente = (function () {
+    if (quieto) return null;
+    var cv = document.createElement('canvas'), gl = null;
+    try { gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false }); } catch (e) {}
+    if (!gl) return null;
+    cv.className = 'lente'; cv.setAttribute('aria-hidden', 'true');
+    var fs = [
+      'precision highp float;',
+      'uniform sampler2D uTex; uniform vec2 uRes; uniform vec4 uCaja;',
+      'uniform float uE, uM, uT, uImg, uRadio, uZoom; uniform vec3 uFondo, uAcento;',
+      'float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}',
+      'float ruido(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);',
+      ' return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}',
+      'float fbm(vec2 p){return .55*ruido(p)+.3*ruido(p*2.1+3.7)+.15*ruido(p*4.3+1.3);}',
+      'void main(){',
+      ' vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);',
+      ' vec4 caja=mix(uCaja,vec4(0.,0.,uRes),uE);',
+      ' vec2 mitad=caja.zw*.5, q=(px-caja.xy-mitad)/mitad;',
+      ' float k=sin(3.14159*uE);',
+      // contorno líquido: ondula mientras viaja
+      ' vec2 qb=q*(1.+k*(sin(q.y*3.2+uT*5.)*.035+sin(q.x*2.7-uT*4.)*.03));',
+      ' float r=uRadio*(1.-uE); vec2 dd=abs(qb)*mitad-(mitad-r);',
+      ' float dist=length(max(dd,0.))+min(max(dd.x,dd.y),0.)-r;',
+      ' float dentro=1.-smoothstep(-1.,1.,dist);',
+      // lente: el centro se agranda y los bordes se curvan
+      ' vec2 qs=q*mix(1.,.72+.28*dot(q,q),k*.9);',
+      ' vec2 s=(qs*.5+.5-.5)/mix(uZoom,1.,uE)+.5;',
+      ' float ra=caja.z/caja.w; vec2 uv=s;',
+      ' if(uImg>ra){uv.x=.5+(s.x-.5)*ra/uImg;}else{uv.y=s.y*uImg/ra;}',
+      ' vec2 desv=q*k*.012;',
+      ' vec3 img=vec3(texture2D(uTex,uv+desv).r,texture2D(uTex,uv).g,texture2D(uTex,uv-desv).b);',
+      // derretido: la marca sube desde abajo con orilla de su acento
+      ' vec2 pan=px/uRes;',
+      ' float v=.5*fbm(pan*vec2(3.,2.)+vec2(0.,uT*.6))+.5*(1.-pan.y);',
+      ' float u=uM*1.25-.12;',
+      ' float lleno=smoothstep(v-.006,v+.006,u);',
+      ' float orilla=smoothstep(v-.05,v-.01,u)*(1.-lleno);',
+      ' vec3 col=mix(mix(img,uAcento,orilla),uFondo,lleno);',
+      ' float a=max(dentro,lleno*step(.001,uM));',
+      ' float sa=.55*uE;',
+      ' gl_FragColor=vec4(col*a,a)+vec4(vec3(.059,.059,.055)*sa,sa)*(1.-a);',
+      '}'
+    ].join('\n');
+    function sombreador(tipo, src) { var s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s); return s; }
+    var prog = gl.createProgram();
+    gl.attachShader(prog, sombreador(gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(prog, sombreador(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    gl.useProgram(prog);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    var lp = gl.getAttribLocation(prog, 'p'); gl.enableVertexAttribArray(lp); gl.vertexAttribPointer(lp, 2, gl.FLOAT, false, 0, 0);
+    var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]
+      .forEach(function (p) { gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]); });
+    var u = {};
+    ['uTex', 'uRes', 'uCaja', 'uE', 'uM', 'uT', 'uImg', 'uRadio', 'uZoom', 'uFondo', 'uAcento'].forEach(function (n) { u[n] = gl.getUniformLocation(prog, n); });
+    function rgb(css) {
+      var m = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec((css || '').trim());
+      return m ? [parseInt(m[1], 16) / 255, parseInt(m[2], 16) / 255, parseInt(m[3], 16) / 255] : [.06, .06, .055];
+    }
+    var anim = 0;
+    // o: { boton, abre, dur, alFinal }. Devuelve false si no se puede (imagen sin cargar o bloqueada).
+    function correr(o) {
+      var img = $('.obra__marco img', o.boton), marco = $('.obra__marco', o.boton), obra = o.boton.closest('.obra');
+      if (!img.complete || !img.naturalWidth) return false;
+      var dpr = Math.min(devicePixelRatio || 1, 1.5), W = innerWidth, H = innerHeight;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      gl.viewport(0, 0, cv.width, cv.height);
+      try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); } catch (e) { return false; }
+      var r = marco.getBoundingClientRect(), cs = getComputedStyle(obra), zoom = 1;
+      var mt = /matrix\(([^,]+)/.exec(getComputedStyle(img).transform); if (mt) zoom = parseFloat(mt[1]) || 1;
+      gl.uniform1i(u.uTex, 0);
+      gl.uniform2f(u.uRes, cv.width, cv.height);
+      gl.uniform4f(u.uCaja, r.left * dpr, r.top * dpr, r.width * dpr, r.height * dpr);
+      gl.uniform1f(u.uImg, img.naturalWidth / img.naturalHeight);
+      gl.uniform1f(u.uRadio, 12 * dpr);
+      gl.uniform1f(u.uZoom, zoom);
+      gl.uniform3fv(u.uFondo, rgb(cs.getPropertyValue('--c-fondo')));
+      gl.uniform3fv(u.uAcento, rgb(cs.getPropertyValue('--c-acento')));
+      cancelAnimationFrame(anim);
+      if (!cv.parentNode) document.body.appendChild(cv);
+      obra.classList.add('en-lente');
+      var t0 = performance.now();
+      (function paso(ahora) {
+        var t = Math.min(Math.max((ahora - t0) / o.dur, 0), 1), x = o.abre ? t : 1 - t;
+        gl.uniform1f(u.uE, curva(tramo(x, 0, .62)));
+        gl.uniform1f(u.uM, curva(tramo(x, .48, 1)));
+        gl.uniform1f(u.uT, ahora / 1000);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+        if (t < 1) anim = requestAnimationFrame(paso);
+        else o.alFinal(function () { if (cv.parentNode) cv.parentNode.removeChild(cv); obra.classList.remove('en-lente'); });
+      })(t0);
+      return true;
+    }
+    return { correr: correr };
+  })();
+  var detalleAbierto = null, botonOrigen = null, enLente = false;
   $$('.detalle').forEach(function (d) {
     var obra = d.closest('.obra');
     if (obra) { d.style.cssText += ';' + obra.style.cssText; if (obra.classList.contains('caso--valientte')) d.classList.add('caso--valientte'); }
@@ -860,21 +959,41 @@
     var r = $('.obra__marco', boton).getBoundingClientRect();
     return 'inset(' + r.top + 'px ' + (innerWidth - r.right) + 'px ' + (innerHeight - r.bottom) + 'px ' + r.left + 'px round 18px)';
   }
-  function abrirDetalle(boton) {
-    var d = document.getElementById(boton.getAttribute('aria-controls'));
-    botonOrigen = boton; detalleAbierto = d;
-    d.style.setProperty('--desde', recorte(boton));
+  function mostrarDetalle(d, conLente) {
+    d.classList.toggle('por-lente', conLente);
     d.hidden = false; d.scrollTop = 0;
-    html.classList.add('detalle-abierto');
-    if (lenis) lenis.stop();
     requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.add('abierto'); $('.detalle__cerrar', d).focus({ preventScroll: true }); }); });
   }
+  function abrirDetalle(boton) {
+    if (enLente || detalleAbierto) return;
+    var d = document.getElementById(boton.getAttribute('aria-controls'));
+    botonOrigen = boton; detalleAbierto = d;
+    html.classList.add('detalle-abierto');
+    if (lenis) lenis.stop();
+    if (lente && lente.correr({ boton: boton, abre: true, dur: 1500, alFinal: function (limpiar) {
+      enLente = false; mostrarDetalle(d, true); requestAnimationFrame(limpiar);
+    } })) { enLente = true; return; }
+    d.style.setProperty('--desde', recorte(boton));
+    mostrarDetalle(d, false);
+  }
   function cerrarDetalle() {
-    var d = detalleAbierto; if (!d) return;
+    var d = detalleAbierto; if (!d || enLente) return;
     detalleAbierto = null;
-    d.style.setProperty('--desde', recorte(botonOrigen));
+    var boton = botonOrigen;
+    function fin() { html.classList.remove('detalle-abierto'); if (lenis) lenis.start(); boton.focus({ preventScroll: true }); }
     d.classList.remove('abierto');
-    setTimeout(function () { d.hidden = true; html.classList.remove('detalle-abierto'); if (lenis) lenis.start(); botonOrigen.focus({ preventScroll: true }); }, quieto ? 0 : 950);
+    if (lente && d.classList.contains('por-lente')) {
+      // El contenido se desvanece y luego el color de la marca se retira y la captura vuelve a su tarjeta
+      enLente = true;
+      setTimeout(function () {
+        var ok = lente.correr({ boton: boton, abre: false, dur: 1200, alFinal: function (limpiar) { limpiar(); enLente = false; fin(); } });
+        d.hidden = true;
+        if (!ok) { enLente = false; fin(); }
+      }, 320);
+      return;
+    }
+    d.style.setProperty('--desde', recorte(boton));
+    setTimeout(function () { d.hidden = true; fin(); }, quieto ? 0 : 950);
   }
   $$('.obra__abrir').forEach(function (b) { b.addEventListener('click', function () { abrirDetalle(b); }); });
   $$('.detalle__cerrar').forEach(function (b) { b.addEventListener('click', cerrarDetalle); });
