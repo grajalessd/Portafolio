@@ -526,7 +526,11 @@
   function escenaFlotante() {
     if (!waFlotante) return;
     var c = $('#contacto').getBoundingClientRect();
-    waFlotante.classList.toggle('escondido', scrollY < innerHeight * .5 || c.top < innerHeight);
+    // También se esconde donde estorba: en Servicios (cada uno ya trae su botón a WhatsApp y el flotante tapaba el "+")
+    // y desde que la foto de Sobre mí se arruga (tapaba "¿Empezamos?").
+    var sv = $('#servicios').getBoundingClientRect(), so = $('#sobre-mi').getBoundingClientRect();
+    var estorba = (sv.top < innerHeight * .6 && sv.bottom > innerHeight * .4) || so.top < -innerHeight * .15;
+    waFlotante.classList.toggle('escondido', scrollY < innerHeight * .5 || c.top < innerHeight || estorba);
   }
 
   var ultimoY = -1, forzar = true;
@@ -815,6 +819,9 @@
         ctx.font = '800 ' + tam.toFixed(1) + 'px Archivo, sans-serif';
         ctx.globalAlpha = .12 + .88 * Math.pow(frente, 1.8);
         ctx.fillStyle = p.w.lima ? '#D4F75A' : '#F3EEE4';
+        // Que ninguna palabra se corte en el borde (en el celular el globo casi toca los lados)
+        var medio = ctx.measureText(p.w.t).width / 2 + 6;
+        p.x = medio * 2 >= ancho ? ancho / 2 : limitar(p.x, medio, ancho - medio);
         ctx.fillText(p.w.t, p.x, p.y);
         if (frente > .55) { ctx.beginPath(); ctx.arc(p.x, p.y - tam * .85, 2, 0, 6.283); ctx.fill(); }
       });

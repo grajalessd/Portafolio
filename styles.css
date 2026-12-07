@@ -249,7 +249,7 @@ ul, ol { padding: 0; list-style: none; }
 /* a) Cabeza como "Bold ideas brought to life" de Lusion: título gigante en dos líneas (la primera con
    sangría), la frase grande a la derecha más abajo, y un arco lima que baja hasta la primera tarjeta. */
 .proyectos__cabeza { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 clamp(2rem, 5vw, 5rem); padding: clamp(5rem, 16vh, 9rem) var(--margen) 0; }
-.proyectos__titulo { grid-column: 1 / -1; font-size: clamp(2.6rem, 5.6vw, 8rem); font-weight: 700; font-variation-settings: "wdth" 100; line-height: 1.02; letter-spacing: -.045em; }
+.proyectos__titulo { grid-column: 1 / -1; font-size: clamp(2.6rem, 8.4vw, 11rem); font-weight: 700; font-variation-settings: "wdth" 100; line-height: 1.02; letter-spacing: -.045em; }
 .proyectos__linea { display: block; white-space: nowrap; }
 .proyectos__linea:first-child { padding-left: 13vw; }
 .proyectos__titulo em { font-style: normal; color: var(--lima); white-space: nowrap; }
@@ -586,6 +586,9 @@ ul, ol { padding: 0; list-style: none; }
   /* En el celular la foto se arruga antes y queda más recorrido fijo para ver el gesto completo */
   .sobre { height: 240svh; }
   /* En el celular la foto se abre de arriba abajo: el texto va en la mitad de abajo */
+  /* ¿Empezamos? al centro: abajo dejaba casi toda la pantalla vacía */
+  .sobre__detras { align-items: center; padding-bottom: 0; }
+  .gigante--contacto { transform-origin: left center; }
   .sobre__velo { top: auto; left: 0; width: auto; height: 50%; background: linear-gradient(180deg, rgba(10, 10, 9, .35), rgba(10, 10, 9, .85) 30%, rgba(10, 10, 9, .95)); }
   .sobre__texto { top: auto; left: 0; width: auto; height: 50%; justify-content: flex-end; padding: 0 var(--margen) calc(2rem + env(safe-area-inset-bottom)); transform: translateY(calc((1 - var(--v, 0)) * 30px)); gap: .8rem; }
   .sobre__texto p:not(.sobre__grande) { display: none; }
