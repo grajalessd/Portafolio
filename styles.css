@@ -387,7 +387,7 @@ ul, ol { padding: 0; list-style: none; }
 .pliego.abierto .pliego__interior { opacity: 1; padding-bottom: 1.6rem; }
 .incluye { display: grid; gap: .35rem; }
 .incluye li::before { content: ""; display: inline-block; width: .42em; height: .42em; border-radius: 50%; background: var(--lima); margin-right: .7em; vertical-align: .12em; }
-.pliego .enlace { color: var(--lima); }
+.pliego .enlace { color: var(--lima); min-height: 44px; }
 
 /* =========== 4. Proceso: un celular que cambia con cada etapa =========== */
 .proceso { position: relative; height: 330svh; }
@@ -444,7 +444,7 @@ ul, ol { padding: 0; list-style: none; }
 /* Los 4 pasos llenan la columna como una lista grande: el actual se enciende y abre su texto,
    los demás quedan tenues (main.js pone .es-actual). */
 .fases { grid-column: 1; grid-row: 2; align-self: end; display: grid; gap: clamp(.3rem, 1.2vh, .8rem); padding-bottom: clamp(1rem, 3.5vh, 2.4rem); }
-.fase { opacity: .2; transition: opacity .7s var(--suave); }
+.fase { opacity: .42; transition: opacity .7s var(--suave); }
 .fase.es-actual { opacity: 1; }
 .fase h3 { font-size: clamp(1.9rem, 3.4vw, 3.6rem); font-weight: 800; font-variation-settings: "wdth" 74; text-transform: uppercase; line-height: .95; }
 .fase:last-child h3 { color: var(--lima); }

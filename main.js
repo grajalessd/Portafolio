@@ -54,7 +54,7 @@
       if (!cielo) { FORMA = .3; DESTELLO = 1.4; LLEGA = 1.3; }
       var inicio = performance.now(), formado = false, destellado = false;
       (function paso(ahora) {
-        var t = Math.max(0, (ahora - inicio) / 1000) * 1.45;   // 1.45 = más rápida (unos 2 s en vez de 3)
+        var t = Math.max(0, (ahora - inicio) / 1000) * 2.1;   // 2.1 = la carga dura ~1,45 s (regla: 1–1,5 s); antes 1.45 (~2,1 s)
         var p = curva(limitar(t / LLEGA, 0, 1));
         conteo.textContent = String(Math.round(p * 100)).padStart(3, '0');
         barra.style.setProperty('--p', p.toFixed(3));
@@ -246,8 +246,10 @@
   var palabras = [];
   (function partirManifiesto() {
     var nodos = Array.prototype.slice.call(manifiesto.childNodes);
-    manifiesto.setAttribute('aria-label', manifiesto.textContent.trim());
+    var leido = document.createElement('span');   // texto completo para lectores de pantalla (aria-label no vale en un <p>)
+    leido.className = 'visualmente-oculto'; leido.textContent = manifiesto.textContent.trim();
     manifiesto.textContent = '';
+    manifiesto.appendChild(leido);
     nodos.forEach(function (n) {
       var destino = manifiesto, texto = n.textContent;
       if (n.nodeType === 1) { destino = document.createElement('b'); manifiesto.appendChild(destino); }
