@@ -158,6 +158,38 @@
       </div>
       <div class="obras">
 
+        <article class="obra" style="--c-fondo:#161413; --c-tinta:#FAF7F4; --c-acento:#B89A7A; --c-sobre:#161413">
+          <button type="button" class="obra__abrir" aria-haspopup="dialog" aria-controls="det-diana">
+            <span class="obra__marco"><picture><source media="(max-width: 900px)" srcset="img/diana-movil-1.jpg"><img src="img/diana-pc-1.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt=""></picture></span>
+            <span class="obra__meta">En desarrollo · Estudio de uñas</span>
+            <span class="obra__nombre">Diana Nails</span>
+          </button>
+          <div class="detalle" id="det-diana" role="dialog" aria-modal="true" aria-labelledby="caso-diana" hidden>
+            <button type="button" class="detalle__cerrar gota" aria-label="Cerrar Diana Nails"><span></span><span></span></button>
+            <div class="caso__interior">
+              <div class="caso__info">
+                <p class="caso__datos"><span class="estado estado--vivo"><span class="estado__punto" aria-hidden="true"></span>En desarrollo</span><span>Estudio de uñas</span></p>
+                <h3 class="caso__nombre" id="caso-diana">Diana Nails</h3>
+                <p class="caso__texto">Nail suite privado. Una portada de laca líquida que se pinta con el dedo, una carta que arma la reserva al tocarla y bonos de regalo que llegan directo a WhatsApp.</p>
+                <div class="pestanas" role="group" aria-label="Pantallas de Diana Nails">
+                  <button type="button" class="pestana" aria-pressed="true" data-pc="img/diana-pc-1.jpg" data-movil="img/diana-movil-1.jpg" data-nombre="portada">Portada</button>
+                  <button type="button" class="pestana" aria-pressed="false" data-pc="img/diana-pc-2.jpg" data-movil="img/diana-movil-2.jpg" data-nombre="trabajos">Trabajos</button>
+                  <button type="button" class="pestana" aria-pressed="false" data-pc="img/diana-pc-3.jpg" data-movil="img/diana-movil-3.jpg" data-nombre="precios">Precios</button>
+                  <button type="button" class="pestana" aria-pressed="false" data-pc="img/diana-pc-4.jpg" data-movil="img/diana-movil-4.jpg" data-nombre="la cita">La cita</button>
+                </div>
+                <a class="boton boton--acento gota" href="https://grajalessd.github.io/diana-nails/" target="_blank" rel="noopener">Ver la página <svg class="icono" aria-hidden="true"><use href="#i-sale"/></svg></a>
+              </div>
+              <div class="escenario">
+                <div class="navegador">
+                  <div class="navegador__barra"><i></i><i></i><i></i><span class="navegador__url"><svg class="icono" aria-hidden="true"><use href="#i-candado"/></svg>grajalessd.github.io/diana-nails</span></div>
+                  <img class="js-pc" src="img/diana-pc-1.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Diana Nails en computador: portada">
+                </div>
+                <div class="celular"><img class="js-movil" src="img/diana-movil-1.jpg" width="780" height="1688" loading="lazy" decoding="async" alt="Diana Nails en celular: portada"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
         <article class="obra" style="--c-fondo:#E6D4BE; --c-tinta:#030303; --c-acento:#946038; --c-sobre:#FFF5EB">
           <button type="button" class="obra__abrir" aria-haspopup="dialog" aria-controls="det-valientte">
             <span class="obra__marco"><picture><source media="(max-width: 900px)" srcset="img/valientte-movil-1.jpg?v=2"><img src="img/valientte-pc-1.jpg?v=2" width="1600" height="1000" loading="lazy" decoding="async" alt=""></picture></span>
@@ -284,18 +316,20 @@
             </div>
           </div>
         </article>
+
+        <a class="caso--proximo js-wa" data-cursor="Escribirme" data-mensaje="Hola Jerónimo, vi tu portafolio y quiero que el próximo proyecto sea el mío." href="https://wa.me/grajalessd" target="_blank" rel="noopener">
+          <span class="proximo">
+            <span class="nota" aria-hidden="true">tu proyecto empieza aquí</span>
+            <span class="proximo__titulo">El próximo puede ser el tuyo.</span>
+            <span class="proximo__pie">
+              <span class="proximo__sub">Cuéntame tu idea y te muestro cómo se vería.</span>
+              <span class="proximo__flecha" aria-hidden="true"><svg class="icono"><use href="#i-flecha"/></svg></span>
+            </span>
+          </span>
+        </a>
       </div>
 
-      <a class="caso--proximo js-wa" data-cursor="Escribirme" data-mensaje="Hola Jerónimo, vi tu portafolio y quiero que el próximo proyecto sea el mío." href="https://wa.me/grajalessd" target="_blank" rel="noopener">
-        <span class="proximo">
-          <span class="nota" aria-hidden="true">tu proyecto empieza aquí</span>
-          <span class="proximo__titulo">El próximo puede ser el tuyo.</span>
-          <span class="proximo__pie">
-            <span class="proximo__sub">Cuéntame tu idea y te muestro cómo se vería.</span>
-            <span class="proximo__flecha" aria-hidden="true"><svg class="icono"><use href="#i-flecha"/></svg></span>
-          </span>
-        </span>
-      </a>
+
     </section>
 
     <!-- ===== 3. Servicios: un globo 3D de palabras (qué hago y para quién) que gira y se arrastra + la lista que se abre ===== -->

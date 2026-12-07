@@ -281,6 +281,10 @@ ul, ol { padding: 0; list-style: none; }
 .obra__nombre::after { content: ""; width: .4em; height: .4em; border-top: 3px solid var(--lima); border-right: 3px solid var(--lima); transform: rotate(45deg) translate(-.3em, .3em); opacity: 0; transition: opacity .5s, transform .6s var(--suave); }
 .obra__abrir:hover .obra__nombre::after { opacity: 1; transform: rotate(45deg); }
 .caso--proximo { margin-inline: var(--margen); }
+/* Dentro de la cuadrícula: ocupa la casilla junto al último proyecto (5 proyectos + este = 3 filas parejas) */
+.obras > .caso--proximo { margin: 0; display: flex; }
+.obras > .caso--proximo .proximo { flex: 1; min-height: 0; }
+.obras > .caso--proximo .proximo__titulo { font-size: clamp(2.2rem, 4vw, 4.6rem); }
 
 /* c) Detalle a pantalla completa: crece desde la tarjeta */
 .detalle {
