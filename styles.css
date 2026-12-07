@@ -249,6 +249,9 @@ ul, ol { padding: 0; list-style: none; }
 /* a) Cabeza como "Bold ideas brought to life" de Lusion: título gigante en dos líneas (la primera con
    sangría), la frase grande a la derecha más abajo, y un arco lima que baja hasta la primera tarjeta. */
 .proyectos__cabeza { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 clamp(2rem, 5vw, 5rem); padding: clamp(5rem, 16vh, 9rem) var(--margen) 0; }
+/* El arco lima pasa POR DETRÁS del título: un contorno del color de la noche (pintado bajo el relleno)
+   lo corta limpio alrededor de cada letra, como una cinta que se mete entre las palabras. */
+.proyectos__titulo { -webkit-text-stroke: .11em var(--noche); paint-order: stroke fill; }
 .proyectos__titulo { grid-column: 1 / -1; font-size: clamp(2.6rem, 8.4vw, 11rem); font-weight: 700; font-variation-settings: "wdth" 100; line-height: 1.02; letter-spacing: -.045em; }
 .proyectos__linea { display: block; white-space: nowrap; }
 .proyectos__linea:first-child { padding-left: 13vw; }
